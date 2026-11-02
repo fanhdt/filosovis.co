@@ -20,16 +20,35 @@
   --font-display: "Coolvetica", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
 
-  --color-primary: #1717e8;
+  --color-primary: #0174ff;
+  --color-secondary: #1a1a1a;
   --color-background: #ffffff;
   --color-foreground: #111111;
 }
-
 @layer base {
+  *,
+  ::after,
+  ::before {
+    border-color: var(--color-primary);
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+  }
+
   body {
     font-family: var(--font-body);
     background-color: var(--color-background);
     color: var(--color-foreground);
+  }
+
+  #root {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
   }
 
   :focus-visible {
@@ -37,7 +56,6 @@
     outline-offset: 3px;
   }
 }
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -60,4 +78,29 @@ html.lenis body {
 
 .lenis.lenis-stopped {
   overflow: hidden;
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee-track {
+  animation: marquee var(--marquee-duration, 40s) linear infinite;
+}
+
+.marquee-track[data-reverse="true"] {
+  animation-direction: reverse;
+}
+
+.marquee-track:hover,
+.marquee-track:focus-within {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
 }

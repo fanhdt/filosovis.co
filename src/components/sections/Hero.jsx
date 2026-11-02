@@ -3,14 +3,17 @@ import { Link } from "react-router";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
+import { FaBehance, FaDribbble, FaFacebookF, FaInstagram, FaLinkedinIn, FaThreads, FaTiktok, FaYoutube } from "react-icons/fa6";
+import MediaCard from "../ui/MediaCard";
+import { workPhotos, solusiPhoto } from "../../lib/heroPhotos";
+import { BLUE_GRADIENT, WHITE_GRADIENT } from "../../lib/gradients";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 const introTitle = ["We Create to", "be Seen"];
 const lines = ["Creative agency", "yang ngerti", "kamu."];
-const statement = ["Bukan cuma", "bikin sesuatu", "yang bagus."];
+const statement = ["Bukan cuma", "bikin sesuatu", "yang Keren."];
 
-// angle: posisi awal di cincin (derajat). 90 = bawah/depan, 270 = atas/belakang
 const words = [
   { label: "Content", angle: 270 },
   { label: "Design", angle: 180 },
@@ -18,103 +21,48 @@ const words = [
   { label: "Ide", angle: 90 },
 ];
 
-// Lingkaran latar (efek terowongan)
 const ringDepths = [0.4, 0.95, 1.5, 2.05, 2.6, 3.15, 3.6, 4.1];
 
-// Stasiun 4: statistik. Kartu muncul satu-satu dari kiri, angka naik mengikuti scroll
 const stats = [
-  { value: 10, suffix: "M+", label: "Views organik", client: "RS Priscilla Medical Center" },
-  { value: 892, prefix: "Rp ", suffix: " Jt+", label: "Revenue TikTok Commerce", client: "Wings Group" },
-  { value: 1700, suffix: "%", label: "ROI Google Ads", client: "Racika Falah" },
+  { value: 300, suffix: "+", label: "Brands" },
+  { value: 3000, suffix: "+", label: "Project" },
+  { value: 30000, suffix: "+", label: "Campaign" },
 ];
-const STAT_START = 3.8; // kartu pertama mulai muncul (dot sudah hampir menutup layar di c ≈ 3.75)
-const STAT_GAP = 0.7; // jarak scroll antar kartu
+const STAT_START = 3.8;
+const STAT_GAP = 0.7;
+const STAT_EXIT = [6.3, 6.8];
+
+const SOL_START = 6.95;
+const SOL_GAP = 0.15;
+const SOL_PHOTO = [6.9, 7.6];
+const SOL_ZOOM = [6.9, 8.1];
+const WHATSAPP_NUMBER = "6289519870168";
+const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Halo Filosovis, saya mau konsultasi gratis.")}`;
 
 const formatStat = (s, p) => `${s.prefix ?? ""}${Math.round(s.value * p).toLocaleString("id-ID")}${s.suffix ?? ""}`;
 
-function YouTubeIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="size-[52%]">
-      <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
-    </svg>
-  );
-}
-
-function InstagramIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="size-[52%]">
-      <rect x="3" y="3" width="18" height="18" rx="5" />
-      <circle cx="12" cy="12" r="4" />
-      <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
-
-function DribbbleIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="size-[52%]">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M5.5 6.5c4 .5 9 3 12.5 9" />
-      <path d="M8 4c3 4 5 9 5.5 16" />
-      <path d="M3.2 11c5 .5 11 .5 17.5-1.5" />
-    </svg>
-  );
-}
-
-function TextLogo({ children }) {
-  return <span className="font-display text-[clamp(1.6rem,4vw,3.5rem)] leading-none">{children}</span>;
-}
-
-function PinterestIcon() {
-  return <span className="grid size-[52%] place-items-center rounded-full border-[3px] border-current font-display text-[clamp(1.2rem,3vw,2.6rem)] leading-none">P</span>;
-}
-
-function WhatsAppIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-[52%]">
-      <path d="M3 21l1.6-4.7A8.5 8.5 0 1 1 8 19.6L3 21z" />
-      <path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.4-2-1-.9.8a3.5 3.5 0 0 1-1.8-1.8l.8-.9-1-2L9 9.5z" />
-    </svg>
-  );
-}
-
-// color: warna ikon di atas kartu putih
-// rate : makin besar, makin "dekat" ke kamera (melesat lebih cepat)
 const socials = [
-  { name: "YouTube", color: "#ff0000", rate: 1.3, icon: <YouTubeIcon /> },
-  { name: "Instagram", color: "#e1306c", rate: 1.55, icon: <InstagramIcon /> },
-  { name: "Behance", color: "#1769ff", rate: 1.8, icon: <TextLogo>Bē</TextLogo> },
-  { name: "LinkedIn", color: "#0a66c2", rate: 1.45, icon: <TextLogo>in</TextLogo> },
-  { name: "Dribbble", color: "#ea4c89", rate: 1.7, icon: <DribbbleIcon /> },
-  { name: "Pinterest", color: "#e60023", rate: 1.95, icon: <PinterestIcon /> },
-  { name: "Threads", color: "#101010", rate: 1.4, icon: <TextLogo>@</TextLogo> },
-  { name: "Facebook", color: "#1877f2", rate: 1.65, icon: <TextLogo>f</TextLogo> },
-  { name: "WhatsApp", color: "#25d366", rate: 1.85, icon: <WhatsAppIcon /> },
+  // Kiri
+  { name: "LinkedIn", href: "https://id.linkedin.com/company/filosovis", side: 0, color: "#0a66c2", rate: 1.45, icon: <FaLinkedinIn className="size-[52%]" aria-hidden="true" /> },
+  { name: "Behance", href: "https://www.behance.net/filosovis", side: 0, color: "#1769ff", rate: 1.8, icon: <FaBehance className="size-[52%]" aria-hidden="true" /> },
+  { name: "Threads", href: "https://www.threads.com/@filosovis.co", side: 0, color: "#101010", rate: 1.4, icon: <FaThreads className="size-[52%]" aria-hidden="true" /> },
+  { name: "Dribbble", href: "https://dribbble.com/filosovis", side: 0, color: "#ea4c89", rate: 1.7, icon: <FaDribbble className="size-[52%]" aria-hidden="true" /> },
+  // Kanan
+  { name: "Instagram", href: "https://www.instagram.com/filosovis.co?cplk=ZDNlZDc0MzIxNw==", side: 1, color: "#e1306c", rate: 1.55, icon: <FaInstagram className="size-[52%]" aria-hidden="true" /> },
+  { name: "TikTok", href: "https://www.tiktok.com/@filosovis", side: 1, color: "#000000", rate: 1.9, icon: <FaTiktok className="size-[52%]" aria-hidden="true" /> },
+  { name: "YouTube", href: "https://www.youtube.com/@filosovis", side: 1, color: "#ff0000", rate: 1.3, icon: <FaYoutube className="size-[52%]" aria-hidden="true" /> },
+  { name: "Facebook", href: "https://www.facebook.com/people/Filosovis/61576108328588/", side: 1, color: "#1877f2", rate: 1.65, icon: <FaFacebookF className="size-[52%]" aria-hidden="true" /> },
 ];
 
-// Placeholder karya (Unsplash). Nanti diganti gambar dari Sanity.
-const unsplash = (id) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=480&h=600&q=70`;
+const VIDEO_PATTERN = /\.(mp4|webm|ogg|mov)(\?.*)?$/i;
 
-// z    : posisi kedalaman (stasiun). Tiap foto punya z sendiri, jadi tiba di kamera bergantian
-// rate : makin besar, makin cepat melesat
-const photo = (id, z, rate, video = false) => ({ id, src: unsplash(id), z, rate, video });
-
+const works = workPhotos.map((p, i) => ({ id: `work-${i + 1}`, isVideo: VIDEO_PATTERN.test(p.src), ...p }));
 // Foto di stasiun 2 (di samping statement), 8 foto dengan z berbeda-beda
-const works = [
-  photo("photo-1561070791-2526d30994b5", 1.85, 1.5),
-  photo("photo-1558655146-d09347e92766", 1.92, 1.9, true),
-  photo("photo-1513364776144-60967b0f800f", 1.98, 1.7),
-  photo("photo-1542744173-8e7e53415bb0", 2.04, 2.1),
-  photo("photo-1550745165-9bc0b252726f", 2.08, 1.6),
-  photo("photo-1586717791821-3f44a563fa4c", 2.13, 1.95),
-  photo("photo-1558591710-4b4a1ae0f04d", 2.17, 1.8),
-  photo("photo-1611162617213-7d7a39e9b1d7", 2.22, 2.2),
-];
 
 // ---------- Matematika kamera ----------
 const TAU = Math.PI * 2;
 const K = Math.LN2 * 2; // laju zoom: tiap 1 satuan jarak = skala x4
-const STATIONS = 6.1; // total jarak tempuh kamera
+const STATIONS = 8.3; // total jarak tempuh kamera
 const DWELL = 0.55; // 0 = laju konstan, makin besar = makin lama berhenti di stasiun
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
@@ -169,7 +117,7 @@ function ringPoint(s, ex, ey) {
   return { x: -ex, y: ey - s, nx: -1, ny: 0 };
 }
 
-// Progress scroll (0..1) -> posisi kamera, melambat di stasiun 0, 1, 2, 3
+// Progress scroll (0..1) -> posisi kamera, melambat di tiap stasiun (bilangan bulat)
 function cameraAt(progress) {
   const u = progress * STATIONS;
   const k = Math.floor(u);
@@ -198,26 +146,7 @@ function paint(el, x, y, s, o, b) {
 
 const depth = (z, rate) => ({ "data-z": z, "data-rate": rate });
 
-// Kartu foto (stasiun 2). .photo-tilt = elemen yang dimiringkan secara acak
-function PhotoCard({ item }) {
-  return (
-    <div className="photo-tilt relative aspect-4/5 overflow-hidden rounded-xl bg-background/20">
-      <img
-        src={item.src}
-        alt=""
-        width={480}
-        height={600}
-        decoding="async"
-        onError={(e) => {
-          e.currentTarget.onerror = null;
-          e.currentTarget.src = `https://picsum.photos/seed/filo-${item.id}/480/600`;
-        }}
-        className="h-full w-full object-cover"
-      />
-      {item.video && <span className="absolute right-2 top-2 grid size-7 place-items-center rounded-full bg-background text-[0.6rem] text-primary">▶</span>}
-    </div>
-  );
-}
+// Kartu foto (stasiun 2) bergaya polaroid. .photo-tilt = elemen yang dimiringkan secara acak
 
 function Hero() {
   const container = useRef(null);
@@ -234,8 +163,8 @@ function Hero() {
         },
         (context) => {
           const { desktop } = context.conditions;
-          // length diperbesar mengikuti STATIONS (6.1/3.9) supaya kecepatan scroll bagian lama tetap sama
-          const cfg = desktop ? { length: 10.2, rx: 0.34, ry: 0.17, blurMul: 1 } : { length: 8.6, rx: 0.3, ry: 0.2, blurMul: 0.6 };
+          // length mengikuti STATIONS (8.3) supaya kecepatan scroll bagian lama tetap sama
+          const cfg = desktop ? { length: 13.9, rx: 0.34, ry: 0.17, blurMul: 1 } : { length: 11.7, rx: 0.3, ry: 0.2, blurMul: 0.6 };
 
           const q = (selector) => gsap.utils.toArray(selector, root);
           const items = q(".depth-item").map((el) => ({
@@ -253,18 +182,42 @@ function Hero() {
           const statTitle = root.querySelector(".stat-title");
           const statCards = q(".stat-card");
           const statNums = q(".stat-num");
+          const solItems = q(".sol-item");
+          const solPhoto = root.querySelector(".sol-photo");
+          const solImg = root.querySelector(".sol-img");
 
-          // Posisi acak, ada dua mode:
-          // "ring": kartu platform melingkari judul (jalur persegi di luar teks, jarak antar kartu merata, urutan dan geseran acak)
-          // "fit" : foto stasiun 2, satu sel per foto dalam satu klaster rapat, dimiringkan acak (maks ±12°, tidak pernah terbalik)
           const scatterItems = [];
           q("[data-scatter]").forEach((list) => {
             const kids = [...list.children];
             const slots = shuffle(kids.map((_, i) => i));
 
             if (list.dataset.scatter === "ring") {
-              const phase = Math.random(); // titik awal putaran, acak tiap muat halaman
-              kids.forEach((el, i) => scatterItems.push({ el, ring: { slot: slots[i], n: kids.length, phase, j: rand(-0.12, 0.12), o: rand(0, 0.6) } }));
+              const phase = Math.random(); // titik awal putaran (mobile), acak tiap muat halaman
+
+              // Hitung jumlah ikon per sisi, dan nomor urut tiap ikon di sisinya (atas ke bawah)
+              const sideCount = [0, 0];
+              kids.forEach((el) => {
+                sideCount[Number(el.dataset.side) || 0]++;
+              });
+              const sideSeen = [0, 0];
+
+              kids.forEach((el, i) => {
+                const side = Number(el.dataset.side) || 0; // 0 = kiri, 1 = kanan
+                const idx = sideSeen[side]++;
+                scatterItems.push({
+                  el,
+                  ring: {
+                    slot: slots[i],
+                    n: kids.length,
+                    phase,
+                    side,
+                    idx,
+                    count: sideCount[side],
+                    j: rand(-0.12, 0.12),
+                    o: rand(0, 0.6),
+                  },
+                });
+              });
               return;
             }
 
@@ -292,7 +245,6 @@ function Hero() {
             });
           });
 
-          // Animasi masuk: hanya untuk opening
           gsap.from(".intro-line", {
             yPercent: 140,
             duration: 1.1,
@@ -314,7 +266,6 @@ function Hero() {
           let target = 0;
 
           const render = (c) => {
-            // Semua elemen berkedalaman: opening, headline, statement, foto
             items.forEach(({ el, z, rate, off }) => {
               const { s, o, b } = depthOf((z - c) * rate, cfg.blurMul);
               const gate = z === 0 ? 1 : ramp(c, z - 0.75, z - 0.25);
@@ -322,19 +273,16 @@ function Hero() {
               el.style.zIndex = String(Math.round(s * 10));
             });
 
-            // Paragraf dan tombol menyertai headline (stasiun 1)
             const f = ramp(c, 0.55, 0.95) * (1 - ramp(c, 1.15, 1.5));
             footer.style.opacity = f.toFixed(3);
             footer.style.transform = `translate3d(0, ${((1 - f) * 40).toFixed(1)}px, 0)`;
             footer.style.visibility = f < 0.02 ? "hidden" : "visible";
 
-            // Lingkaran latar: terowongan halus
             rings.forEach((el, i) => {
               const { s, o } = depthOf(ringDepths[i] - c, 0);
               paint(el, 0, 0, s, o * 0.3, 0);
             });
 
-            // Orbit (stasiun 3): cincin miring di 3D
             const gateO = ramp(c, 2.3, 2.8);
             const spin = Math.max(0, c - 2.2) * 1.6;
             const rx = stage.w * cfg.rx;
@@ -355,28 +303,47 @@ function Hero() {
             dot.style.opacity = gateO.toFixed(3);
             dot.style.clipPath = `circle(${r.toFixed(1)}px at 50% 50%)`;
 
-            // Statistik (stasiun 4): judul muncul saat dot menelan layar, lalu kartu masuk dari kiri satu per satu
+            const navTheme = r > stage.h / 2 ? "light" : "primary";
+            if (root.dataset.navTheme !== navTheme) {
+              root.dataset.navTheme = navTheme;
+              window.dispatchEvent(new Event("navthemechange"));
+            }
+
+            const exit = 1 - ramp(c, STAT_EXIT[0], STAT_EXIT[1]);
+            const exitShift = (1 - exit) * 60;
+
             const tIn = ramp(c, 3.6, 4.0);
-            statTitle.style.opacity = tIn.toFixed(3);
-            statTitle.style.transform = `translate3d(0, ${((1 - tIn) * 30).toFixed(1)}px, 0)`;
+            statTitle.style.opacity = (tIn * exit).toFixed(3);
+            statTitle.style.transform = `translate3d(0, ${((1 - tIn) * 30 - exitShift).toFixed(1)}px, 0)`;
 
             statCards.forEach((el, i) => {
               const start = STAT_START + i * STAT_GAP;
               const p = ramp(c, start, start + 0.35);
-              el.style.opacity = p.toFixed(3);
-              el.style.transform = `translate3d(0, ${((1 - p) * 120).toFixed(1)}px, 0)`;
-              // angka naik mengikuti scroll sampai batas (value)
+              el.style.opacity = (p * exit).toFixed(3);
+              el.style.transform = `translate3d(0, ${((1 - p) * 120 - exitShift).toFixed(1)}px, 0)`;
+
               statNums[i].textContent = formatStat(stats[i], ramp(c, start + 0.1, start + STAT_GAP));
             });
+
+            // Satu Pintu (stasiun 5): teks naik satu per satu, foto terbuka dari kanan lalu zoom-out pelan
+            solItems.forEach((el, i) => {
+              const start = SOL_START + i * SOL_GAP;
+              const p = ramp(c, start, start + 0.4);
+              el.style.opacity = p.toFixed(3);
+              el.style.transform = `translate3d(0, ${((1 - p) * 80).toFixed(1)}px, 0)`;
+              el.style.visibility = p < 0.02 ? "hidden" : "visible";
+            });
+
+            const pp = ramp(c, SOL_PHOTO[0], SOL_PHOTO[1]);
+            solPhoto.style.clipPath = `inset(0 0 0 ${((1 - pp) * 100).toFixed(1)}% round 1.5rem)`;
+            solImg.style.transform = `scale(${(1.25 - 0.25 * ramp(c, SOL_ZOOM[0], SOL_ZOOM[1])).toFixed(4)})`;
           };
 
-          // Ukur posisi alami tiap elemen (tanpa transform) relatif ke pusat panggung
           const measure = () => {
             items.forEach(({ el }) => {
               el.style.transform = "none";
             });
 
-            // Kotak teks judul (lebar teks terpanjang + tinggi judul sampai Filosovis.co), relatif ke panggung
             const sRect = root.getBoundingClientRect();
             const lineW = Math.max(
               ...q(".intro-line").map((line) => {
@@ -402,22 +369,36 @@ function Hero() {
               const w = el.offsetWidth;
               const h = el.offsetHeight;
 
-              if (ring) {
-                // Jalur persegi di luar kotak teks; kartu dibagi rata sepanjang jalur lalu digeser sedikit ke luar secara acak
-                const pad = w * 0.6;
-                const ex = textBox.hw + pad + w / 2;
-                const ey = textBox.hh + pad + h / 2;
+              if (ring && !desktop) {
+                // Mobile: ikon melingkari teks penuh (atas, kanan, bawah, kiri) di jalur persegi, jarak antar ikon merata
+                const ex = textBox.hw + w * 0.5 + w / 2;
+                const ey = textBox.hh + h * 0.5 + h / 2;
                 const perimeter = 4 * (ex + ey);
                 const s = (((((ring.slot + 0.5 + ring.j) / ring.n + ring.phase) % 1) + 1) % 1) * perimeter;
                 const p = ringPoint(s, ex, ey);
-                const x = textBox.cx + p.x + p.nx * ring.o * w;
-                const y = textBox.cy + p.y + p.ny * ring.o * h;
+                const x = textBox.cx + p.x + p.nx * ring.o * w * 0.5;
+                const y = textBox.cy + p.y + p.ny * ring.o * h * 0.5;
                 el.style.left = `${Math.min(W - w - 6, Math.max(6, x - w / 2)).toFixed(1)}px`;
                 el.style.top = `${Math.min(H - h - 6, Math.max(6, y - h / 2)).toFixed(1)}px`;
                 return;
               }
 
-              // fit: sel yang dipakai selalu bersebelahan (satu klaster), lalu klaster dipusatkan di kontainer
+              if (ring) {
+                // Desktop: busur kiri (side 0) dan kanan (side 1), idx 0 di paling atas
+                const ARC = (68 * Math.PI) / 180;
+                const t = (ring.idx + 0.5 + ring.j) / ring.count;
+                const a = -ARC + t * 2 * ARC;
+                const stagger = (ring.idx % 2) * w * 0.5 + ring.o * w * 0.3;
+                const bulge = w * 1.4 + stagger;
+                const offX = textBox.hw + w * 0.8 + bulge * Math.cos(a);
+                const range = textBox.hh * 1.15;
+                const x = textBox.cx + (ring.side === 0 ? -offX : offX);
+                const y = textBox.cy + (range * Math.sin(a)) / Math.sin(ARC);
+                el.style.left = `${Math.min(W - w - 6, Math.max(6, x - w / 2)).toFixed(1)}px`;
+                el.style.top = `${Math.min(H - h - 6, Math.max(6, y - h / 2)).toFixed(1)}px`;
+                return;
+              }
+
               const cols = Math.max(1, Math.floor(W / (w * fit.gap)));
               const rows = Math.max(1, Math.floor(H / (h * fit.gap)));
               const cells = cluster(fit.n, cols, rows, fit.rolls);
@@ -426,7 +407,6 @@ function Hero() {
               const rowsUsed = cells.map((c) => Math.floor(c / cols));
               const minC = Math.min(...colsUsed);
               const minR = Math.min(...rowsUsed);
-              // Ukuran sel dibatasi (maks 1.4x ukuran elemen) supaya jarak antar elemen tetap dekat
               const cellW = Math.min(W / cols, w * 1.4);
               const cellH = Math.min(H / rows, h * 1.4);
               const baseX = (W - (Math.max(...colsUsed) - minC + 1) * cellW) / 2 - minC * cellW;
@@ -453,7 +433,6 @@ function Hero() {
           const st = ScrollTrigger.create({
             trigger: root,
             start: "top top",
-
             end: () => `+=${Math.round(window.innerHeight * cfg.length)}`,
             pin: true,
             anticipatePin: 1,
@@ -472,7 +451,6 @@ function Hero() {
           current = target;
           measure();
 
-          // Kamera dihaluskan (lerp), tanpa loop requestAnimationFrame kedua
           const tick = (time, deltaTime) => {
             const diff = target - current;
             if (Math.abs(diff) < 0.0002) {
@@ -487,7 +465,6 @@ function Hero() {
           };
           gsap.ticker.add(tick);
 
-          // Font display mengubah tinggi baris, ukur ulang setelah dimuat
           let cancelled = false;
           document.fonts?.ready.then(() => {
             if (!cancelled) ScrollTrigger.refresh();
@@ -496,8 +473,9 @@ function Hero() {
           return () => {
             cancelled = true;
             gsap.ticker.remove(tick);
-            [...items.map((item) => item.el), ...rings, ...wordItems, ...wordInners, dot, footer, statTitle, ...statCards].forEach((el) => el?.removeAttribute("style"));
+            [...items.map((item) => item.el), ...rings, ...wordItems, ...wordInners, dot, footer, statTitle, ...statCards, ...solItems, solPhoto, solImg].forEach((el) => el?.removeAttribute("style"));
             statNums.forEach((el, i) => (el.textContent = formatStat(stats[i], 1)));
+            root.dataset.navTheme = "primary";
           };
         },
       );
@@ -508,15 +486,14 @@ function Hero() {
   );
 
   return (
-    <section ref={container} aria-labelledby="hero-title" className="relative overflow-hidden bg-primary text-background motion-safe:h-svh">
-      {/* Layer 0: lingkaran latar (terowongan), hanya untuk mode animasi */}
+    <section ref={container} data-nav-theme="primary" aria-labelledby="hero-title" className={`relative overflow-hidden ${BLUE_GRADIENT} text-background motion-safe:h-svh`}>
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden motion-safe:block">
         {ringDepths.map((ringDepth) => (
           <div key={ringDepth} className="orbit-ring absolute left-1/2 top-1/2 ml-[-23vmin] mt-[-23vmin] h-[46vmin] w-[46vmin] rounded-full border border-background" />
         ))}
       </div>
 
-      {/* Layer 1 (stasiun 0): We Create to / be Seen di tengah, dikelilingi kartu platform yang idle bergoyang */}
+      {/* Layer 1 (stasiun 0): We Create to / be Seen di tengah, 4 ikon platform di kiri dan 4 di kanannya (idle bergoyang) */}
       <div className="px-6 pb-12 pt-16 motion-safe:pointer-events-none motion-safe:absolute motion-safe:inset-0 motion-safe:flex motion-safe:items-center motion-safe:py-0">
         <div className="w-full text-center">
           <h1 id="hero-title" className="font-display text-[clamp(3rem,10vw,9.5rem)] leading-[0.9] tracking-tight">
@@ -531,14 +508,22 @@ function Hero() {
             <p className="intro-fade font-display text-[clamp(1.25rem,2.6vw,2.25rem)]">Filosovis.co</p>
           </div>
 
-          <ul aria-hidden="true" data-scatter="ring" className="mx-auto mt-10 grid max-w-md grid-cols-3 gap-3 motion-safe:absolute motion-safe:inset-0 motion-safe:mx-0 motion-safe:mt-0 motion-safe:block motion-safe:max-w-none">
+          <ul data-scatter="ring" aria-label="Sosial media" className="mx-auto mt-10 grid max-w-md grid-cols-4 gap-3 motion-safe:absolute motion-safe:inset-0 motion-safe:mx-0 motion-safe:mt-0 motion-safe:block motion-safe:max-w-none">
             {socials.map((social) => (
-              <li key={social.name} {...depth(0, social.rate)} className="depth-item relative motion-safe:absolute motion-safe:w-[clamp(3.5rem,6vw,6.5rem)] motion-safe:opacity-0">
-                <div className="card-float">
-                  <div className="intro-fade flex aspect-square items-center justify-center rounded-[30%] bg-white" style={{ color: social.color }}>
-                    {social.icon}
+              <li key={social.name} data-side={social.side} data-link {...depth(0, social.rate)} className="depth-item relative motion-safe:absolute motion-safe:w-[clamp(3.5rem,6vw,6.5rem)] motion-safe:opacity-0">
+                <a
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${social.name} (buka di tab baru)`}
+                  className="block rounded-[30%] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-background motion-safe:pointer-events-auto"
+                >
+                  <div className="card-float">
+                    <div className="intro-fade flex aspect-square items-center justify-center rounded-[30%] bg-white shadow-[0_12px_30px_rgba(0,0,0,0.3)] transition-transform duration-300 hover:scale-110" style={{ color: social.color }}>
+                      {social.icon}
+                    </div>
                   </div>
-                </div>
+                </a>
               </li>
             ))}
           </ul>
@@ -546,7 +531,7 @@ function Hero() {
       </div>
 
       {/* Layer 2 (stasiun 1): headline + paragraf + tombol */}
-      <div className="flex min-h-[80svh] flex-col justify-between px-6 pb-10 pt-16 motion-safe:absolute motion-safe:inset-0 motion-safe:min-h-0">
+      <div className="flex min-h-[80svh] flex-col justify-between px-6 pb-10 pt-16 motion-safe:pointer-events-none motion-safe:absolute motion-safe:inset-0 motion-safe:min-h-0">
         <h2 className="font-display text-[clamp(3.5rem,13vw,12rem)] leading-[0.9] tracking-tight">
           {lines.map((line, i) => (
             <span key={line} {...depth(1, 1 + i * 0.35)} className="depth-item relative my-[-0.12em] block py-[0.12em]">
@@ -555,7 +540,7 @@ function Hero() {
           ))}
         </h2>
 
-        <div className="hero-footer mt-16 flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
+        <div className="hero-footer mt-16 flex flex-col gap-8 motion-safe:pointer-events-auto md:flex-row md:items-end md:justify-between">
           <p className="max-w-md text-lg">Teman konsultasi untuk desain, konten, dan brand kamu. Santai ngobrolnya, serius hasilnya.</p>
           <Link to="/works" className="inline-block self-start border border-background px-6 py-3 transition-colors hover:bg-background hover:text-primary focus-visible:outline-background md:self-auto">
             Lihat karya →
@@ -563,7 +548,7 @@ function Hero() {
         </div>
       </div>
 
-      {/* Layer 3 (stasiun 2): statement + foto karya (posisi acak, z berbeda, miring acak) */}
+      {/* Layer 3 (stasiun 2): statement + foto karya polaroid (posisi acak, z berbeda, miring acak) */}
       <div className="px-6 pb-16 motion-safe:pointer-events-none motion-safe:absolute motion-safe:inset-0 motion-safe:flex motion-safe:items-center motion-safe:pb-0">
         <div className="grid w-full items-center gap-10 md:grid-cols-12">
           <p className="font-display text-[clamp(2.5rem,8vw,7.5rem)] leading-[0.95] md:col-span-5">
@@ -581,8 +566,12 @@ function Hero() {
             className="mx-auto grid w-full max-w-[calc((100svh-10rem)*0.8)] grid-cols-2 gap-3 md:col-span-7 motion-safe:relative motion-safe:block motion-safe:aspect-4/5 motion-safe:md:aspect-auto motion-safe:md:h-[calc(100svh-10rem)] motion-safe:md:max-w-none"
           >
             {works.map((work, i) => (
-              <li key={work.id} {...depth(work.z, work.rate)} className={`depth-item relative motion-safe:absolute motion-safe:w-[clamp(5rem,9vw,11rem)] motion-safe:opacity-0 ${i % 2 ? "mt-6 motion-safe:mt-0" : ""}`}>
-                <PhotoCard item={work} />
+              <li
+                key={work.id}
+                {...depth(work.z, work.rate)}
+                className={`depth-item relative motion-safe:absolute motion-safe:opacity-0 ${work.isVideo ? "motion-safe:w-[clamp(4rem,6.5vw,8rem)]" : "motion-safe:w-[clamp(5rem,9vw,11rem)]"} ${i % 2 ? "mt-6 motion-safe:mt-0" : ""}`}
+              >
+                <MediaCard item={work} />
               </li>
             ))}
           </ul>
@@ -599,26 +588,59 @@ function Hero() {
           ))}
         </ul>
 
-        <span aria-hidden="true" className="orbit-dot absolute inset-0 hidden bg-background [clip-path:circle(0px_at_50%_50%)] motion-safe:z-200 motion-safe:block" />
+        <span aria-hidden="true" className={`orbit-dot absolute inset-0 hidden ${WHITE_GRADIENT} [clip-path:circle(0px_at_50%_50%)] motion-safe:z-200 motion-safe:block`} />
       </div>
 
       {/* Layer 5 (stasiun 4): statistik, muncul setelah dot menelan layar */}
-      <div className="bg-background px-4 py-16 text-primary md:px-10 motion-safe:pointer-events-none motion-safe:absolute motion-safe:inset-0 motion-safe:flex motion-safe:flex-col motion-safe:items-center motion-safe:justify-center motion-safe:bg-transparent motion-safe:py-0">
-        <h2 className="stat-title text-center font-display text-[clamp(2rem,5vw,4.5rem)] leading-[1.05] motion-safe:opacity-0">
-          300+ Top Brand &amp; Institution
-          <br />
-          sudah scale-up bareng kami
-        </h2>
+      <div
+        className={`${WHITE_GRADIENT} px-4 py-16 text-primary md:px-10 motion-safe:pointer-events-none motion-safe:absolute motion-safe:inset-0 motion-safe:flex motion-safe:flex-col motion-safe:items-center motion-safe:justify-center motion-safe:bg-transparent motion-safe:bg-none motion-safe:py-0`}
+      >
+        <div className="stat-title text-center motion-safe:opacity-0">
+          <h2 className="font-display text-[clamp(2rem,5vw,4.5rem)] leading-[1.05]">Brand yang bekerja sama dengan kami</h2>
+          <p className="mx-auto mt-4 max-w-2xl text-lg opacity-70">Dipercaya brand dan institusi dari berbagai industri untuk tumbuh lewat konten, desain, dan strategi digital yang terukur.</p>
+        </div>
 
-        <ul className="mt-10 grid w-full max-w-[92rem] gap-4 md:grid-cols-3 md:gap-6">
+        <ul className="mt-10 grid w-full max-w-368 gap-4 md:grid-cols-3 md:gap-6">
           {stats.map((s) => (
-            <li key={s.label} className="stat-card rounded-3xl bg-primary p-8 text-background shadow-2xl md:p-10 motion-safe:opacity-0">
-              <p className="stat-num font-display text-[clamp(2.5rem,6vw,5.5rem)] leading-none">{formatStat(s, 1)}</p>
-              <p className="mt-3 font-semibold">{s.label}</p>
-              <p className="text-sm opacity-60">{s.client}</p>
+            <li key={s.label} className={`stat-card rounded-3xl ${BLUE_GRADIENT} p-8 text-center text-background shadow-2xl md:p-10 motion-safe:opacity-0`}>
+              <p className="stat-num font-display text-[clamp(3rem,7vw,7rem)] leading-none">{formatStat(s, 1)}</p>
+              <p className="mt-4 text-xl font-semibold">{s.label}</p>
             </li>
           ))}
         </ul>
+      </div>
+
+      {/* Layer 6 (stasiun 5): Satu Pintu. Teks di kiri, foto di kanan */}
+      <div
+        className={`${WHITE_GRADIENT} px-6 py-16 text-primary md:px-10 motion-safe:pointer-events-none motion-safe:absolute motion-safe:inset-0 motion-safe:flex motion-safe:items-center motion-safe:bg-transparent motion-safe:bg-none motion-safe:py-0`}
+      >
+        <div className="mx-auto grid w-full max-w-368 items-center gap-6 md:grid-cols-2 md:gap-16">
+          <div>
+            <h2 className="font-display text-[clamp(2.5rem,5.5vw,5.5rem)] leading-none">
+              <span className="sol-item block motion-safe:opacity-0">Satu Pintu</span>
+              <span className="sol-item block motion-safe:opacity-0">Beragam Solusi Kreatif</span>
+            </h2>
+
+            <p className="sol-item mt-6 max-w-xl text-lg motion-safe:opacity-0">
+              Dari strategi, desain, sampai produksi konten dan kampanye digital, semuanya kami urus di satu tempat. Kamu cukup fokus ke bisnis, kami yang bikin brand kamu terlihat, diingat, dan dipilih.
+            </p>
+
+            <div className="sol-item mt-8 motion-safe:opacity-0">
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`pointer-events-auto inline-block rounded-lg ${BLUE_GRADIENT} px-6 py-3 text-background transition-opacity hover:opacity-90 focus-visible:outline-primary`}
+              >
+                Konsultasi Gratis
+              </a>
+            </div>
+          </div>
+
+          <div className="sol-photo h-[32svh] overflow-hidden rounded-3xl md:h-[min(70svh,42rem)] motion-safe:[clip-path:inset(0_0_0_100%_round_1.5rem)]">
+            <img src={solusiPhoto} alt="Tim kreatif sedang berdiskusi" width={1000} height={1100} decoding="async" className="sol-img h-full w-full object-cover" />
+          </div>
+        </div>
       </div>
     </section>
   );

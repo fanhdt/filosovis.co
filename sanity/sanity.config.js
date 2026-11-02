@@ -28,6 +28,7 @@ export default defineConfig({
               .child(S.document().schemaType('about').documentId('about')),
             S.divider(),
             S.documentTypeListItem('project').title('Projects'),
+            S.documentTypeListItem('projectCategory').title('Project Categories'),
             S.documentTypeListItem('client').title('Clients'),
             S.documentTypeListItem('service').title('Services'),
           ]),

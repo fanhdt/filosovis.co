@@ -25,6 +25,16 @@ export default defineType({
         }),
       ],
     }),
+
+    defineField({
+      name: 'lightLogo',
+      title: 'Logo berwarna putih/terang',
+      type: 'boolean',
+      description:
+        'Aktifkan kalau logo tidak terlihat di latar putih. Logo akan ditaruh di kartu biru.',
+      initialValue: false,
+    }),
+
     defineField({
       name: 'website',
       title: 'Website',

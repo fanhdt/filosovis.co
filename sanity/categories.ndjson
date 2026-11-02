@@ -1,0 +1,6 @@
+{"_id":"category-fnb","_type":"projectCategory","title":"FnB","slug":{"_type":"slug","current":"fnb"},"order":1}
+{"_id":"category-properties","_type":"projectCategory","title":"Properties","slug":{"_type":"slug","current":"properties"},"order":2}
+{"_id":"category-wellness-beauty","_type":"projectCategory","title":"Wellness & Beauty","slug":{"_type":"slug","current":"wellness-beauty"},"order":3}
+{"_id":"category-fashion","_type":"projectCategory","title":"Fashion","slug":{"_type":"slug","current":"fashion"},"order":4}
+{"_id":"category-ritel","_type":"projectCategory","title":"Ritel","slug":{"_type":"slug","current":"ritel"},"order":5}
+{"_id":"category-event-management","_type":"projectCategory","title":"Event Management","slug":{"_type":"slug","current":"event-management"},"order":6}

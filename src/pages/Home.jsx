@@ -3,18 +3,16 @@ import SelectedWorks from "../components/sections/SelectedWorks";
 import ServicesSection from "../components/sections/Services";
 import Positioning from "../components/sections/Positioning";
 import Clients from "../components/sections/Clients";
-import Contact from "../components/sections/Contact";
 
 function Home() {
   return (
-    <>
+    <div>
       <Hero />
-      <SelectedWorks />
       <ServicesSection />
+      <SelectedWorks />
       <Positioning />
       <Clients />
-      <Contact />
-    </>
+    </div>
   );
 }
 

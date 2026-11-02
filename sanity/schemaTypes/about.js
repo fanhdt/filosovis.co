@@ -7,15 +7,41 @@ export default defineType({
   fields: [
     defineField({
       name: 'title',
-      title: 'Title',
-      type: 'string',
-      validation: (rule) => rule.required(),
+      title: 'Judul',
+      type: 'text',
+      rows: 2,
     }),
     defineField({
-      name: 'introduction',
-      title: 'Introduction',
+      name: 'introItems',
+      title: 'Intro (foto bertumpuk)',
       type: 'array',
-      of: [{type: 'block'}],
+      description: 'Urutan item = urutan foto muncul. Foto pertama di paling belakang.',
+      of: [
+        {
+          type: 'object',
+          name: 'introItem',
+          fields: [
+            defineField({
+              name: 'photo',
+              title: 'Photo',
+              type: 'image',
+              options: {hotspot: true},
+              validation: (rule) => rule.required(),
+              fields: [
+                defineField({
+                  name: 'alt',
+                  title: 'Alternative text',
+                  type: 'string',
+                }),
+              ],
+            }),
+          ],
+          preview: {
+            select: {title: 'photo.alt', media: 'photo'},
+            prepare: ({title, media}) => ({title: title || 'Foto', media}),
+          },
+        },
+      ],
     }),
     defineField({
       name: 'philosophy',

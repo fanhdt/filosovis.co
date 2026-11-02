@@ -31,10 +31,19 @@ export default defineType({
       validation: (rule) => rule.integer().min(1990).max(2100),
     }),
     defineField({
-      name: 'category',
+      name: 'projectCategory',
       title: 'Category',
+      type: 'reference',
+      to: [{type: 'projectCategory'}],
+      description:
+        'Menentukan kelompok project di halaman Works. Kategori baru dibuat di menu Project Categories.',
+    }),
+    defineField({
+      name: 'category',
+      title: 'Category (lama)',
       type: 'string',
-      description: 'Contoh: Branding, Campaign, Web, Motion.',
+      description: 'Field lama. Pilih Category di atas, lalu kosongkan field ini.',
+      hidden: ({document}) => !document?.category,
     }),
     defineField({
       name: 'excerpt',

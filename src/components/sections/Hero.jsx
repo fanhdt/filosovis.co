@@ -621,8 +621,8 @@ function Hero() {
               <span className="sol-item block motion-safe:opacity-0">Beragam Solusi Kreatif</span>
             </h2>
 
-            <p className="sol-item mt-6 max-w-xl text-lg motion-safe:opacity-0">
-              Dari strategi, desain, sampai produksi konten dan kampanye digital, semuanya kami urus di satu tempat. Kamu cukup fokus ke bisnis, kami yang bikin brand kamu terlihat, diingat, dan dipilih.
+            <p className="sol-item mt-7 max-w-xl text-lg motion-safe:opacity-0">
+              Dari strategi, desain, sampai produksi konten dan kampanye digital, semuanya kami urus di satu tempat. Kamu cukup fokus ke bisnis, kami yang bikin brand kamu terlihat, diingat, dan dipilih. Ini pesan dari irfan
             </p>
 
             <div className="sol-item mt-8 motion-safe:opacity-0">

@@ -24,7 +24,7 @@ function buildUrl(image, width) {
 
 function ProjectCard({ project, className = "", revealDelay = 0 }) {
   const root = useRef(null);
-  const { title, slug, category, year, client, image } = project;
+  const { title, slug, category, services, image } = project;
 
   // Foto gallery tanpa asset dibuang, dibatasi supaya animasi tidak kepanjangan
   const gallery = (project.gallery || []).filter((g) => g?.asset).slice(0, MAX_GALLERY);
@@ -32,7 +32,7 @@ function ProjectCard({ project, className = "", revealDelay = 0 }) {
   const srcSet = widths.map((w) => `${buildUrl(image, w)} ${w}w`).join(", ");
 
   // Baris label di bawah judul: kategori · klien di kiri, tahun di kanan
-  const label = [category, client].filter(Boolean).join(" · ");
+  const serviceLabel = (services || []).filter(Boolean).join(", ");
 
   useGSAP(
     () => {
@@ -129,14 +129,18 @@ function ProjectCard({ project, className = "", revealDelay = 0 }) {
         </div>
 
         {/* Caption ala polaroid */}
+        {/* Caption ala polaroid */}
         <h3 className="card-text mt-4 font-display text-xl leading-tight lg:text-2xl">{title}</h3>
 
         <div className="card-text mt-3 flex items-center justify-between gap-3 border-t border-primary/50 pt-3 text-xs uppercase tracking-wider">
-          <span className="truncate">{label}</span>
+          <span className="max-w-[45%] truncate">{category}</span>
 
-          <span className="flex shrink-0 items-center gap-2">
-            {year && <span className="tabular-nums">{year}</span>}
-            <span aria-hidden="true" className="-translate-x-2 opacity-0 transition-[opacity,translate] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0 group-hover:opacity-100 motion-reduce:transition-none">
+          <span className="flex min-w-0 items-center justify-end gap-2">
+            <span className="truncate text-right">{serviceLabel}</span>
+            <span
+              aria-hidden="true"
+              className="shrink-0 -translate-x-2 opacity-0 transition-[opacity,translate] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0 group-hover:opacity-100 motion-reduce:transition-none"
+            >
               ↗
             </span>
           </span>

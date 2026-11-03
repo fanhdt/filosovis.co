@@ -519,8 +519,16 @@ function Hero() {
                   className="block rounded-[30%] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-background motion-safe:pointer-events-auto"
                 >
                   <div className="card-float">
-                    <div className="intro-fade flex aspect-square items-center justify-center rounded-[30%] bg-white shadow-[0_12px_30px_rgba(0,0,0,0.3)] transition-transform duration-300 hover:scale-110" style={{ color: social.color }}>
-                      {social.icon}
+                    <div
+                      className="intro-fade relative flex aspect-square items-center justify-center overflow-hidden rounded-[30%] border border-white/40 shadow-[0_8px_32px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.6)] backdrop-blur-xl backdrop-saturate-150 transition-transform duration-300 hover:scale-110"
+                      style={{ color: social.color, background: "linear-gradient(135deg, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0.12) 100%)" }}
+                    >
+                      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-linear-to-b from-white/35 to-transparent" />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute right-[-15%] top-[-15%] size-3/5 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.95)_0%,rgba(255,255,255,0.45)_35%,transparent_70%)] blur-[2px]"
+                      />
+                      <span className="relative flex size-full items-center justify-center">{social.icon}</span>
                     </div>
                   </div>
                 </a>
@@ -622,7 +630,7 @@ function Hero() {
             </h2>
 
             <p className="sol-item mt-7 max-w-xl text-lg motion-safe:opacity-0">
-              Dari strategi, desain, sampai produksi konten dan kampanye digital, semuanya kami urus di satu tempat. Kamu cukup fokus ke bisnis, kami yang bikin brand kamu terlihat, diingat, dan dipilih. aku telah menambahkan branch baru apakah bisa berhasil terlihat setelah dipush?
+              Dari strategi, desain, sampai produksi konten dan kampanye digital, semuanya kami urus di satu tempat. Kamu cukup fokus ke bisnis, kami yang bikin brand kamu terlihat, diingat, dan dipilih.
             </p>
 
             <div className="sol-item mt-8 motion-safe:opacity-0">

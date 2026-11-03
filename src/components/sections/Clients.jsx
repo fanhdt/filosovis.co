@@ -145,7 +145,7 @@ function Clients() {
                             srcSet={`${logoUrl(client.logo, 320)} 1x, ${logoUrl(client.logo, 640)} 2x`}
                             alt={hidden ? "" : alt}
                             decoding="async"
-                            className="h-10 w-auto max-w-full object-contain grayscale contrast-200 brightness-75 md:h-14"
+                            className="h-10 w-auto max-w-full object-contain grayscale brightness-50 opacity-70 md:h-14"
                           />
                         );
 

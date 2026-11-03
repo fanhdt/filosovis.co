@@ -5,6 +5,7 @@ import { urlFor } from "../lib/image";
 import RichText from "../components/ui/RichText";
 import MaskText from "../components/ui/MaskText";
 import RevealLine from "../components/ui/RevealLine";
+import WorkFlow from "../components/sections/WorkFlow";
 
 const query = `*[_type == "service"] | order(order asc){
   _id,
@@ -38,16 +39,16 @@ function Services() {
       <meta name="description" content="Layanan Ruang Filo: desain, foto, endorse, branding, manajemen media sosial, dan konten." />
 
       <section className="px-6 pb-24 pt-14 text-primary">
-        <div ref={headRef}>
-          <h1 className="font-display text-[clamp(3.5rem,13vw,12rem)] leading-[0.9]">
+        <div ref={headRef} className="flex flex-col gap-8 md:flex-row md:items-end md:justify-between md:gap-12">
+          <h1 className="font-display text-[clamp(2rem,6vw,5rem)]">
             <MaskText>Layanan</MaskText>
           </h1>
-          <p data-reveal="fade" data-delay="0.2" className="mt-8 max-w-xl text-lg">
+          <p data-reveal="fade" data-delay="0.2" className="max-w-xl text-lg md:mb-[0.4em] md:max-w-sm lg:max-w-md">
             Dari satu desain kecil sampai paket branding lengkap. Pilih yang kamu butuhkan, sisanya kita obrolkan.
           </p>
         </div>
 
-        <div ref={listRef} className="mt-16" aria-busy={loading}>
+        <div ref={listRef} className="mt-28" aria-busy={loading}>
           {loading && (
             <div className="space-y-px">
               {[0, 1, 2].map((i) => (
@@ -109,6 +110,8 @@ function Services() {
               </ol>
 
               <RevealLine />
+              <WorkFlow />
+              <RevealLine className="mt-12" />
             </>
           )}
         </div>

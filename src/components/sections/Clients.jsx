@@ -36,7 +36,7 @@ function buildRow(data, rowIndex) {
 
 // Kartu logo: semua biru, naik + membesar + lebih gelap saat hover
 const TILE =
-  "isolate flex h-full items-center justify-center rounded-2xl bg-primary px-6 shadow-md transition duration-300 ease-out md:px-10 hover:-translate-y-1 hover:scale-105 hover:bg-[#0047ab] hover:shadow-xl focus-visible:-translate-y-1 focus-visible:scale-105 motion-reduce:transition-none";
+  "isolate flex h-full items-center justify-center rounded-2xl bg-neutral-100 px-6 shadow-md transition duration-300 ease-out md:px-10 hover:-translate-y-1 hover:scale-105 hover:bg-neutral-200 hover:shadow-xl focus-visible:-translate-y-1 focus-visible:scale-105 motion-reduce:transition-none";
 
 function Clients() {
   const { data, error, loading } = useSanityQuery(query);

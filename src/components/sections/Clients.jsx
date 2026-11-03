@@ -36,7 +36,7 @@ function buildRow(data, rowIndex) {
 
 // Kartu logo: semua biru, naik + membesar + lebih gelap saat hover
 const TILE =
-  "isolate flex h-full items-center justify-center rounded-2xl bg-neutral-100 px-6 shadow-md transition duration-300 ease-out md:px-10 hover:-translate-y-1 hover:scale-105 hover:bg-neutral-200 hover:shadow-xl focus-visible:-translate-y-1 focus-visible:scale-105 motion-reduce:transition-none";
+  "isolate flex h-full items-center justify-center rounded-2xl px-6 transition duration-300 ease-out md:px-10 hover:-translate-y-1 hover:scale-105 focus-visible:-translate-y-1 focus-visible:scale-105 motion-reduce:transition-none";
 
 function Clients() {
   const { data, error, loading } = useSanityQuery(query);
@@ -140,7 +140,13 @@ function Clients() {
                         const alt = client.logo.alt || client.name;
 
                         const image = (
-                          <img src={logoUrl(client.logo, 320)} srcSet={`${logoUrl(client.logo, 320)} 1x, ${logoUrl(client.logo, 640)} 2x`} alt={hidden ? "" : alt} decoding="async" className="h-10 w-auto max-w-full object-contain md:h-14" />
+                          <img
+                            src={logoUrl(client.logo, 320)}
+                            srcSet={`${logoUrl(client.logo, 320)} 1x, ${logoUrl(client.logo, 640)} 2x`}
+                            alt={hidden ? "" : alt}
+                            decoding="async"
+                            className="h-10 w-auto max-w-full object-contain grayscale contrast-200 brightness-75 md:h-14"
+                          />
                         );
 
                         return (

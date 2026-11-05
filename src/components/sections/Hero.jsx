@@ -520,10 +520,10 @@ function Hero() {
                 >
                   <div className="card-float">
                     <div
-                      className="intro-fade relative flex aspect-square items-center justify-center overflow-hidden rounded-[30%] border border-white/40 shadow-[0_8px_32px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.6)] backdrop-blur-xl backdrop-saturate-150 transition-transform duration-300 hover:scale-110"
-                      style={{ color: social.color, background: "linear-gradient(135deg, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0.12) 100%)" }}
+                      className="intro-fade relative flex aspect-square items-center justify-center overflow-hidden rounded-[30%] border border-white/60 shadow-[0_8px_32px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.6)] backdrop-blur-xl backdrop-saturate-150 transition-transform duration-300 hover:scale-110"
+                      style={{ color: social.color, background: "linear-gradient(135deg, rgba(255,255,255,0.90) 0%, rgba(255,255,255,0.22) 100%)" }}
                     >
-                      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-linear-to-b from-white/35 to-transparent" />
+                      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-linear-to-b from-white/60 to-transparent" />
                       <span
                         aria-hidden="true"
                         className="pointer-events-none absolute right-[-15%] top-[-15%] size-3/5 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.95)_0%,rgba(255,255,255,0.45)_35%,transparent_70%)] blur-[2px]"

@@ -239,7 +239,7 @@ function Header() {
       }}
       className={`fixed inset-x-0 top-0 z-50 shadow-[0_10px_30px_-12px_rgb(0_0_0/0.35)] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${
         shown ? "transition-[translate,background-color,color]" : "-translate-y-[calc(100%+3rem)] transition-[translate]"
-      } ${primaryBar ? "bg-primary text-white" : "bg-white text-primary"}`}
+      } ${primaryBar ? "bg-primary text-white" : "bg-white/90 text-primary backdrop-blur-xl backdrop-saturate-90 border-b border-white/90 shadow-[0_8px_30px_-12px_rgb(0_0_0/0.12)]"}`}
     >
       {/* Mobile: logo | hamburger. Desktop: logo | navigasi (tepat di tengah) | Contact */}
       <div className="relative z-20 grid h-16 grid-cols-[1fr_auto] items-center px-6 md:grid-cols-[1fr_auto_1fr]">

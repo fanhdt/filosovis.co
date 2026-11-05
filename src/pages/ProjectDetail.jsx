@@ -19,19 +19,52 @@ const query = `*[_type == "project" && slug.current == $slug][0]{
   challenge,
   approach,
   result,
-  "gallery": gallery[defined(asset)]{
-    _key,
-    asset,
-    hotspot,
-    crop,
-    alt,
-    "dimensions": asset->metadata.dimensions{width, height}
-  }
+"gallery": gallery[defined(asset)]{
+  _key,
+  asset,
+  hotspot,
+  crop,
+  alt,
+  aspectRatio,
+  isVideo,
+  videoUrl,
+  "dimensions": asset->metadata.dimensions{width, height}
+}
 }`;
 
-function imageUrl(image, width) {
-  return urlFor(image).width(width).format("webp").quality(80).url();
+function imageUrl(image, width, ratio) {
+  let builder = urlFor(image).width(width);
+  if (ratio) {
+    builder = builder.height(Math.round((width * ratio.h) / ratio.w)).fit("crop");
+  }
+  return builder.format("webp").quality(80).url();
 }
+
+// Class ditulis utuh supaya terbaca oleh Tailwind
+// Class ditulis utuh supaya terbaca oleh Tailwind
+const ratios = {
+  "4:5": {
+    w: 4,
+    h: 5,
+    aspect: "aspect-[4/5]",
+    span: "lg:col-span-5",
+    sizes: "(min-width: 1024px) 25vw, (min-width: 768px) 50vw, 100vw",
+  },
+  "16:9": {
+    w: 16,
+    h: 9,
+    aspect: "aspect-video",
+    span: "md:col-span-2 lg:col-span-10",
+    sizes: "(min-width: 1024px) 50vw, 100vw",
+  },
+  "9:16": {
+    w: 9,
+    h: 16,
+    aspect: "aspect-[9/16]",
+    span: "lg:col-span-4",
+    sizes: "(min-width: 1024px) 20vw, (min-width: 768px) 50vw, 100vw",
+  },
+};
 
 const stories = [
   { key: "challenge", label: "Tantangan" },
@@ -166,23 +199,45 @@ function ProjectDetail() {
 
       {gallery?.length > 0 && (
         <section className="px-6 pb-24" aria-label="Galeri project">
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid grid-flow-dense items-start gap-6 md:grid-cols-2 lg:grid-cols-[repeat(20,minmax(0,1fr))]">
             {gallery.map((image, index) => {
+              const ratio = ratios[image.aspectRatio];
+              const isReels = image.isVideo && image.videoUrl;
               const { width, height } = image.dimensions || {};
 
+              const img = (
+                <img
+                  src={imageUrl(image, 1200, ratio)}
+                  srcSet={`${imageUrl(image, 600, ratio)} 600w, ${imageUrl(image, 1200, ratio)} 1200w, ${imageUrl(image, 1800, ratio)} 1800w`}
+                  sizes={ratio?.sizes ?? "(min-width: 768px) 50vw, 100vw"}
+                  width={1200}
+                  height={ratio ? Math.round((1200 * ratio.h) / ratio.w) : width && height ? Math.round((1200 * height) / width) : 800}
+                  alt={image.alt || ""}
+                  loading="lazy"
+                  decoding="async"
+                  className={ratio ? "h-full w-full object-cover" : "h-auto w-full"}
+                />
+              );
+
               return (
-                <div key={image._key} data-reveal="clip" data-delay={(index % 2) * 0.12} className="overflow-hidden">
-                  <img
-                    src={imageUrl(image, 1200)}
-                    srcSet={`${imageUrl(image, 600)} 600w, ${imageUrl(image, 1200)} 1200w, ${imageUrl(image, 1800)} 1800w`}
-                    sizes="(min-width: 768px) 50vw, 100vw"
-                    width={1200}
-                    height={width && height ? Math.round((1200 * height) / width) : 800}
-                    alt={image.alt || ""}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-auto w-full"
-                  />
+                <div key={image._key} data-reveal="clip" data-delay={(index % 4) * 0.1} className={`overflow-hidden ${ratio?.span ?? "lg:col-span-5"}`}>
+                  <div className={ratio?.aspect}>
+                    {isReels ? (
+                      <a href={image.videoUrl} target="_blank" rel="noopener noreferrer" aria-label={`Lihat Reels${image.alt ? `: ${image.alt}` : ""}`} className="group relative block h-full w-full">
+                        {img}
+
+                        <span aria-hidden="true" className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-sm text-white">
+                          ▶
+                        </span>
+
+                        <span className="absolute inset-0 flex items-center justify-center bg-black/50 font-display text-2xl uppercase tracking-wide text-white opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
+                          View Reels
+                        </span>
+                      </a>
+                    ) : (
+                      img
+                    )}
+                  </div>
                 </div>
               );
             })}

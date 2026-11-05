@@ -2,9 +2,9 @@ import work1 from "../assets/hero/1.webp";
 import work2 from "../assets/hero/2.webp";
 import work3 from "../assets/hero/3.webp";
 import work4 from "../assets/hero/4.webp";
-import work5 from "../assets/hero/5.mp4";
-import work6 from "../assets/hero/6.mp4";
-import work7 from "../assets/hero/7.mp4";
+import work5 from "../assets/hero/5.webp";
+import work6 from "../assets/hero/6.webp";
+import work7 from "../assets/hero/7.webp";
 import work8 from "../assets/hero/8.webp";
 import solusi from "../assets/hero/9.webp";
 

@@ -67,6 +67,23 @@ export default defineType({
       initialValue: false,
     }),
     defineField({
+      name: 'thumbnail',
+      title: 'Thumbnail',
+      type: 'image',
+      options: {hotspot: true},
+      description:
+        'Foto untuk kartu project di halaman Works dan Home. Rasio 4:5 (portrait) paling pas. Wajib diisi.',
+      fields: [
+        defineField({
+          name: 'alt',
+          title: 'Alternative text',
+          type: 'string',
+          description: 'Dipakai untuk aksesibilitas dan SEO.',
+        }),
+      ],
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
       name: 'heroImage',
       title: 'Hero Image',
       type: 'image',
@@ -76,7 +93,7 @@ export default defineType({
           name: 'alt',
           title: 'Alternative text',
           type: 'string',
-          description: 'Dipakai untuk aksesibilitas dan SEO.',
+          description: 'Foto besar di halaman detail project.',
         }),
       ],
     }),
@@ -93,6 +110,44 @@ export default defineType({
               name: 'alt',
               title: 'Alternative text',
               type: 'string',
+            }),
+            defineField({
+              name: 'aspectRatio',
+              title: 'Ukuran tampilan',
+              type: 'string',
+              description: 'Pilih rasio untuk foto ini. Gambar akan di-crop mengikuti hotspot.',
+              options: {
+                list: [
+                  {title: '4:5 (Portrait foto)', value: '4:5'},
+                  {title: '16:9 (Landscape)', value: '16:9'},
+                  {title: '9:16 (Portrait Reels)', value: '9:16'},
+                ],
+                layout: 'radio',
+                direction: 'horizontal',
+              },
+              initialValue: '4:5',
+              validation: (rule) => rule.required(),
+            }),
+            defineField({
+              name: 'isVideo',
+              title: 'Ini Reels / Video?',
+              type: 'boolean',
+              description: 'Aktifkan jika item ini adalah Reels/video, lalu isi link-nya.',
+              initialValue: false,
+            }),
+            defineField({
+              name: 'videoUrl',
+              title: 'Link Reels / Video',
+              type: 'url',
+              description: 'Contoh: https://www.instagram.com/reel/xxxx/',
+              hidden: ({parent}) => !parent?.isVideo,
+              validation: (rule) =>
+                rule.uri({scheme: ['http', 'https']}).custom((value, context) => {
+                  if (context.parent?.isVideo && !value) {
+                    return 'Link wajib diisi jika item ini Reels/video.'
+                  }
+                  return true
+                }),
             }),
           ],
         },
@@ -136,7 +191,7 @@ export default defineType({
       title: 'title',
       client: 'client.name',
       year: 'year',
-      media: 'heroImage',
+      media: 'thumbnail',
     },
     prepare({title, client, year, media}) {
       const subtitle = [client, year].filter(Boolean).join(' · ')

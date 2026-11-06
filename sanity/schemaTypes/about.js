@@ -7,15 +7,22 @@ export default defineType({
   fields: [
     defineField({
       name: 'title',
-      title: 'Judul',
+      title: 'Judul (di tengah cincin foto)',
       type: 'text',
       rows: 2,
+      description: 'Gunakan enter untuk pindah baris. Contoh: "Beyond" lalu "work".',
+    }),
+    defineField({
+      name: 'introText',
+      title: 'Teks singkat di bawah judul',
+      type: 'text',
+      rows: 3,
     }),
     defineField({
       name: 'introItems',
-      title: 'Intro (foto bertumpuk)',
+      title: 'Foto melingkar',
       type: 'array',
-      description: 'Urutan item = urutan foto muncul. Foto pertama di paling belakang.',
+      description: 'Foto yang berputar mengelilingi judul. Disarankan 8–14 foto.',
       of: [
         {
           type: 'object',
@@ -44,91 +51,75 @@ export default defineType({
       ],
     }),
     defineField({
-      name: 'philosophy',
-      title: 'Philosophy',
-      type: 'array',
-      of: [{type: 'block'}],
-    }),
-    defineField({
-      name: 'vision',
-      title: 'Vision',
-      type: 'text',
-      rows: 4,
-    }),
-    defineField({
-      name: 'mission',
-      title: 'Mission',
-      type: 'array',
-      of: [{type: 'string'}],
-      description: 'Satu poin misi per item.',
-    }),
-    defineField({
-      name: 'workflow',
-      title: 'Workflow',
-      type: 'array',
-      description: 'Tahapan kerja agensi, urutan item = urutan tampil.',
-      of: [
-        {
-          type: 'object',
-          name: 'workflowStep',
+      name: 'identity',
+      title: 'Kenalan Dulu Yuk',
+      type: 'object',
+      fields: [
+        defineField({
+          name: 'title',
+          title: 'Judul',
+          type: 'text',
+          rows: 2,
+          description:
+            'Baris pertama tebal, baris berikutnya tipis. Contoh: "Kenalan" lalu "Dulu Yuk!".',
+        }),
+        defineField({
+          name: 'photo',
+          title: 'Foto',
+          type: 'image',
+          options: {hotspot: true},
           fields: [
             defineField({
-              name: 'title',
-              title: 'Title',
+              name: 'alt',
+              title: 'Alternative text',
               type: 'string',
-              validation: (rule) => rule.required(),
-            }),
-            defineField({
-              name: 'description',
-              title: 'Description',
-              type: 'text',
-              rows: 3,
             }),
           ],
-          preview: {
-            select: {title: 'title', subtitle: 'description'},
-          },
-        },
-      ],
-    }),
-    defineField({
-      name: 'team',
-      title: 'Team',
-      type: 'array',
-      of: [
-        {
-          type: 'object',
-          name: 'teamMember',
+        }),
+        defineField({
+          name: 'doodle',
+          title: 'Ilustrasi latar (opsional)',
+          type: 'image',
+          description:
+            'Gambar doodle/ilustrasi transparan yang tampil di belakang judul (desktop saja).',
           fields: [
             defineField({
-              name: 'name',
-              title: 'Name',
+              name: 'alt',
+              title: 'Alternative text',
               type: 'string',
-              validation: (rule) => rule.required(),
-            }),
-            defineField({
-              name: 'role',
-              title: 'Role',
-              type: 'string',
-            }),
-            defineField({
-              name: 'photo',
-              title: 'Photo',
-              type: 'image',
-              options: {hotspot: true},
-              fields: [
-                defineField({
-                  name: 'alt',
-                  title: 'Alternative text',
-                  type: 'string',
-                }),
-              ],
             }),
           ],
-          preview: {
-            select: {title: 'name', subtitle: 'role', media: 'photo'},
-          },
-        },
+        }),
+        defineField({
+          name: 'intro',
+          title: 'Teks pengantar',
+          type: 'text',
+          rows: 4,
+        }),
+        defineField({
+          name: 'introHighlight',
+          title: 'Frasa yang ditebalkan di teks pengantar',
+          type: 'string',
+          description: 'Harus sama persis dengan potongan kalimat di teks pengantar.',
+        }),
+        defineField({
+          name: 'storyLabel',
+          title: 'Label kecil di kiri cerita',
+          type: 'string',
+          description: 'Contoh: "Why we do".',
+        }),
+        defineField({
+          name: 'story',
+          title: 'Cerita (teks besar)',
+          type: 'text',
+          rows: 4,
+        }),
+        defineField({
+          name: 'hashtags',
+          title: 'Hashtag',
+          type: 'array',
+          of: [{type: 'string'}],
+        }),
       ],
     }),
   ],

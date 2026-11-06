@@ -9,23 +9,21 @@ gsap.registerPlugin(useGSAP, ScrollTrigger);
 const points = [
   {
     title: "Teman Konsultasi",
-    description: "Kami mendengarkan dulu, baru mencari solusi. Komunikasinya santai dan menyesuaikan siapa kamu.",
+    description: "Tim kami adalah mitra diskusi bisnismu. kami mendengar, mencatat, dan  menawarkan solusi kreatif yang terjangkau",
   },
   {
-    title: "Membawa Visi",
-    description: "Ide kamu kami bantu terjemahkan jadi karya yang punya arah, bukan sekadar tampil bagus.",
+    title: "Satu Pintu",
+    description: "Solusi satu pintu untuk semua kebutuhan digital dan kreatif bisnismu. Anti ribet, hemat waktu, dan semua proses terintegrasi.",
   },
   {
     title: "Budget Relatif",
-    description: "Biaya proyek menyesuaikan kebutuhan. Mulai dari yang kecil pun bisa kita obrolkan.",
+    description: "Anggaran bersifat relatif dan dapat disesuaikan dengan skala serta kebutuhan bisnismu. Harga spesial untuk pelaku UMKM!",
   },
 ];
 
-const ITEM_STAGGER = 0.18; // jeda antar item (detik)
-const LIST_DELAY = 0.35; // list menunggu heading mulai dulu (hanya saat heading dan list terlihat bersamaan)
+const ITEM_STAGGER = 0.18;
+const LIST_DELAY = 0.35;
 
-// Pecah teks jadi baris sesuai pemenggalan nyata di layar, tiap baris dibungkus mask overflow-hidden.
-// Dipakai sebagai pengganti SplitText supaya tidak bergantung versi GSAP.
 function splitLines(el, text) {
   const words = text.split(" ");
   el.textContent = "";
@@ -84,12 +82,11 @@ function Positioning() {
         },
         (context) => {
           const { motion, hover, wide } = context.conditions;
-          if (!motion) return; // reduced motion: tampil statis seperti semula
+          if (!motion) return;
 
           const cleanups = [];
           let cancelled = false;
 
-          /* ---------- 1. Heading: reveal per baris dari bawah ke atas ---------- */
           const original = heading.textContent.replace(/\s+/g, " ").trim();
           let headingRevealed = false;
           let lastWidth = 0;
@@ -170,17 +167,15 @@ function Positioning() {
             });
           }
 
-          /* ---------- 6. Parallax halus (hanya layar lebar) ---------- */
           if (wide) {
             gsap.fromTo(heading, { y: -28 }, { y: 28, ease: "none", scrollTrigger: { trigger: section, start: "top bottom", end: "bottom top", scrub: true } });
 
             parts.forEach((p, i) => {
-              const d = (i + 1) * 8; // 8, 16, 24px: selisih antar item sangat kecil
+              const d = (i + 1) * 8;
               gsap.fromTo(p.li, { y: d }, { y: -d, ease: "none", scrollTrigger: { trigger: list, start: "top bottom", end: "bottom top", scrub: true } });
             });
           }
 
-          /* ---------- 7. Hover (hanya perangkat dengan mouse) ---------- */
           if (hover) {
             parts.forEach((p) => {
               const hoverTl = gsap.timeline({ paused: true, defaults: { duration: 0.35, ease: "power3.out" } });
@@ -205,7 +200,7 @@ function Positioning() {
             cancelAnimationFrame(frame);
             observer.disconnect();
             cleanups.forEach((fn) => fn());
-            heading.textContent = original; // kembalikan teks asli (tanpa pembungkus baris)
+            heading.textContent = original;
           };
         },
       );
@@ -216,15 +211,18 @@ function Positioning() {
   );
 
   return (
-    <section ref={root} className={`relative isolate overflow-hidden ${BLUE_GRADIENT} px-6 pb-32 pt-24 text-background`} aria-labelledby="positioning-title">
-      <h2 id="positioning-title" className="max-w-5xl font-display text-[clamp(2.5rem,8vw,7rem)] leading-none">
-        Kerja bareng kami rasanya begini.
-      </h2>
+    <section ref={root} className={`relative isolate overflow-hidden ${BLUE_GRADIENT} px-6 pb-44 pt-24 text-background md:pb-64`} aria-labelledby="positioning-title">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 -bottom-px -z-10 h-44 md:h-64 bg-[linear-gradient(to_bottom,rgba(255,255,255,0)_0%,rgba(255,255,255,0.03)_10%,rgba(255,255,255,0.10)_20%,rgba(255,255,255,0.22)_30%,rgba(255,255,255,0.35)_40%,rgba(255,255,255,0.5)_50%,rgba(255,255,255,0.65)_60%,rgba(255,255,255,0.78)_70%,rgba(255,255,255,0.9)_80%,rgba(255,255,255,0.97)_90%,#fff_100%)]"
+      />
 
-      <ul ref={listRef} className="mt-16 grid gap-12 md:grid-cols-3 md:gap-8">
+      <h2 id="positioning-title" className="max-w-5xl font-display text-[clamp(2.5rem,8vw,7rem)] leading-none">
+        3 Alasan Brand Owner Pilih Filosovis
+      </h2>
+      <ul ref={listRef} className="mt-22 grid gap-12 md:grid-cols-3 md:gap-8">
         {points.map((point, index) => (
           <li key={point.title} className="pos-item relative pt-6">
-            {/* Garis atas: dibuat dari elemen sendiri supaya bisa digambar dengan scaleX */}
             <span aria-hidden="true" className="pos-rule absolute left-0 top-0 h-px w-full origin-top-left bg-background opacity-40" />
             <span className="pos-num inline-block text-sm opacity-60">{String(index + 1).padStart(2, "0")}</span>
             <h3 className="pos-title mt-4 font-display text-3xl md:text-4xl">

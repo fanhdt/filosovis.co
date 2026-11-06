@@ -5,30 +5,42 @@ import { useGSAP } from "@gsap/react";
 import useSanityQuery from "../hooks/useSanityQuery";
 import useReveal from "../hooks/useReveal";
 import { urlFor } from "../lib/image";
-import RichText from "../components/ui/RichText";
 import MaskText from "../components/ui/MaskText";
-import RevealLine from "../components/ui/RevealLine";
 import { WHITE_GRADIENT } from "../lib/gradients";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 const query = `*[_type == "about"][0]{
   title,
+  introText,
   "introItems": introItems[defined(photo.asset)]{
     _key,
     "photo": photo{asset, hotspot, crop, alt}
   },
-  philosophy,
-  vision,
-  mission,
-  "workflow": workflow[defined(title)]{_key, title, description},
-  "team": team[defined(name)]{
-    _key,
-    name,
-    role,
-    "photo": photo{asset, hotspot, crop, alt}
+  identity{
+    title,
+    intro,
+    introHighlight,
+    storyLabel,
+    story,
+    hashtags,
+    "photo": photo{asset, hotspot, crop, alt},
+    "doodle": doodle{asset, alt}
   }
 }`;
+
+const AGENCY = "Ruang Filo";
+const DEFAULT_HASHTAGS = ["#bantuUMKMnaikkelas", "#simbiosisMUTUALAN"];
+
+const WHY_LABEL = "Why We Go";
+const WHY_STORY =
+  "Kami hadir dari keresahan melihat potensi UMKM yang belum berkembang secara maksimal. Kami membangun ruang kolaborasi untuk mendorong bisnis lokal naik kelas sekaligus menciptakan ekosistem kreatif yang saling mendukung, membuka peluang, dan bertumbuh bersama.";
+
+const CARD_H = [34, 44, 30, 40, 36, 46, 32, 42];
+// 1 = lewat di depan judul, 0 = di belakang judul. Y_OFF dalam vh.
+const FRONT = [0, 1, 0, 1, 1, 0, 1, 0];
+const Y_OFF = [-12, 14, 4, -16, 16, -6, 10, -14];
+const RING_TILTS = [-4, 3, -2, 4, -3, 2, -4, 3];
 
 function photoUrl(photo, width) {
   return urlFor(photo)
@@ -40,61 +52,286 @@ function photoUrl(photo, width) {
     .url();
 }
 
-function introUrl(photo, width) {
-  return urlFor(photo)
-    .width(width)
-    .height(Math.round(width * 0.5625))
-    .fit("crop")
-    .format("webp")
-    .quality(80)
-    .url();
+function ringUrl(photo, width) {
+  return urlFor(photo).width(width).format("webp").quality(80).url();
+}
+
+function doodleUrl(photo, width) {
+  return urlFor(photo).width(width).format("webp").url();
+}
+
+function withHighlight(text, highlight) {
+  if (!highlight || !text.includes(highlight)) return text;
+  const [before, ...rest] = text.split(highlight);
+  return (
+    <>
+      {before}
+      <strong className="font-semibold">{highlight}</strong>
+      {rest.join(highlight)}
+    </>
+  );
+}
+
+function TapeRow({ tags, outline = false }) {
+  const half = Array.from({ length: 3 }, () => tags).flat();
+  return (
+    <div className="tape-track flex w-max will-change-transform" aria-hidden="true">
+      {[0, 1].map((copy) => (
+        <div key={copy} className="flex shrink-0 items-center">
+          {half.map((tag, i) => (
+            <span key={`${copy}-${i}`} className="flex shrink-0 items-center pr-8 md:pr-14">
+              <span className={`font-display text-[clamp(1.5rem,4vw,3.5rem)] leading-none ${outline ? "text-transparent [-webkit-text-stroke:1px_currentColor]" : "font-semibold"}`}>{tag}</span>
+            </span>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function About() {
   const { data, error, loading } = useSanityQuery(query);
   const root = useRef(null);
-  const stage = useRef(null);
+  const hero = useRef(null);
 
   useReveal(root, [data]);
 
-  // Intro: judul + galeri di-pin bersama. Saat scroll, judul tetap terlihat,
-  // foto naik satu per satu dan foto sebelumnya mengecil menumpuk ke belakang.
-  // Setelah foto terakhir, baru lanjut ke Filosofi dst.
+  // Hero: tiap foto polaroid bergerak sendiri-sendiri (posisi, ukuran, kecepatan,
+  // dan lapisan berbeda), sebagian lewat di depan judul, sebagian di belakangnya.
+  // Judul terdorong keluar layar ke dua sisi. Polaroid terakhir mendarat di tengah lalu
+  // melebar jadi layar penuh saat di-scroll. Di HP atau gerak dikurangi:
+  // statis, foto bisa di-swipe.
   useGSAP(
     () => {
       const items = data?.introItems;
-      if (!items || items.length < 2 || !stage.current) return;
+      const h = hero.current;
+      if (!items || items.length === 0 || !h) return;
+
+      const strip = h.querySelector(".hero-strip");
+      const box = h.querySelector(".hero-title");
+      const intro = h.querySelector(".hero-intro");
+      const cards = gsap.utils.toArray(".hero-slot", h);
+      const frames = gsap.utils.toArray(".hero-card", h);
+      const imgs = gsap.utils.toArray(".hero-img", h);
+      const lines = gsap.utils.toArray(".hero-line", h);
+      const last = cards[cards.length - 1];
+      if (!strip || !box || !last) return;
+
+      const mm = gsap.matchMedia();
+
+      mm.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
+        const n = cards.length;
+        const W = () => window.innerWidth;
+        // Ukuran polaroid terakhir saat mendarat di tengah (rasio 5:6, sama dengan CSS)
+        const lastH = () => window.innerHeight * 0.7;
+        const lastW = () => (lastH() * 5) / 6;
+
+        gsap.set(h, { height: "100svh", overflow: "hidden" });
+        gsap.set(box, { position: "absolute", top: 0, left: 0, width: "100%", height: "100%", zIndex: 10 });
+        gsap.set(strip, { position: "absolute", top: 0, left: 0, width: "100%", height: "100%", overflow: "visible", padding: 0, display: "block" });
+        gsap.set(imgs, { scale: 1.25 });
+
+        // Goyang & tertarik: bingkai tergantung di titik atas. Tiap foto punya
+        // goyang pelan sendiri (idle). Saat scroll, kecepatan scroll menarik foto
+        // (miring + melar), lalu saat berhenti foto berayun balik seperti pegas.
+        const sw = cards.map((_, i) => {
+          const front = i === n - 1 || FRONT[i % FRONT.length] === 1;
+          return { d: 2.4 + (i % 4) * 0.55, p: i * 1.7, a: front ? 1.6 : 1.1, k: front ? 1.25 : 0.75, pull: 0, skew: 0 };
+        });
+        const lastWeight = { v: 1 };
+        let active = true;
+        gsap.set(frames, { transformOrigin: "50% 0%" });
+
+        const pull = (v) => sw.forEach((o, i) => gsap.to(o, { pull: gsap.utils.clamp(-14, 14, (-v / 150) * o.k), skew: gsap.utils.clamp(-9, 9, (v / 380) * o.k), duration: 0.5, delay: i * 0.02, ease: "power3.out", overwrite: true }));
+        const settle = () => sw.forEach((o, i) => gsap.to(o, { pull: 0, skew: 0, duration: 1.8, delay: i * 0.04, ease: "elastic.out(1, 0.28)", overwrite: true }));
+
+        const tick = () => {
+          if (!active) return;
+          const t = gsap.ticker.time;
+          frames.forEach((f, i) => {
+            const o = sw[i];
+            const w = i === n - 1 ? lastWeight.v : 1;
+            gsap.set(f, {
+              rotation: (Math.sin((t / o.d) * 6.283 + o.p) * o.a + o.pull) * w,
+              skewX: o.skew * w,
+              y: Math.sin((t / (o.d * 1.3)) * 6.283 + o.p) * 4 * w,
+            });
+          });
+        };
+        gsap.ticker.add(tick);
+        ScrollTrigger.addEventListener("scrollEnd", settle);
+
+        const tl = gsap.timeline({
+          defaults: { ease: "none" },
+          scrollTrigger: { trigger: h, start: "top top", end: "+=360%", pin: true, scrub: 0.7, anticipatePin: 1, invalidateOnRefresh: true, onUpdate: (self) => pull(self.getVelocity()), onToggle: (self) => (active = self.isActive) },
+        });
+
+        cards.forEach((card, i) => {
+          const isLast = i === n - 1;
+          const front = isLast || FRONT[i % FRONT.length] === 1;
+          const tilt = RING_TILTS[i % RING_TILTS.length];
+
+          gsap.set(card, {
+            position: "absolute",
+            left: 0,
+            top: "50%",
+            yPercent: -50,
+            y: isLast ? 0 : `${Y_OFF[i % Y_OFF.length]}vh`,
+            scale: isLast ? 1 : front ? 1.1 : 0.8,
+            zIndex: isLast ? 25 : front ? 20 : 5,
+            ...(isLast ? { height: "70svh" } : {}),
+          });
+
+          // Foto belakang lebih lambat, foto depan lebih cepat. Polaroid terakhir
+          // paling lama bergerak supaya pembesarannya halus.
+          const dur = isLast ? 0.42 : front ? 0.34 : 0.46;
+          const at = isLast ? 0.62 - dur : Math.min(i * (0.28 / Math.max(n - 1, 1)), 0.78 - dur);
+          const from = i === 0 ? () => W() * 0.8 : () => W() * 1.05;
+          const to = isLast ? () => (W() - lastW()) / 2 : () => -card.offsetWidth * 1.2;
+
+          tl.fromTo(card, { x: from }, { x: to, duration: dur }, at);
+          tl.fromTo(card, { rotation: tilt * 1.5 }, { rotation: isLast ? -2 : -tilt * 1.5, duration: dur }, at);
+          tl.fromTo(imgs[i], { xPercent: -9 }, { xPercent: 9, duration: dur }, at);
+        });
+
+        if (intro) tl.to(intro, { opacity: 0, y: -24, duration: 0.15 }, 0.04);
+
+        tl.to(
+          lines,
+          {
+            x: (i) => (i % 2 ? 1 : -1) * W() * 0.95,
+            skewX: (i) => (i % 2 ? -10 : 10),
+            rotation: (i) => (i % 2 ? 2 : -2),
+            ease: "power2.in",
+            duration: 0.45,
+            stagger: 0.08,
+          },
+          0.12,
+        );
+
+        // Polaroid terakhir MELEBAR jadi layar penuh (lebar dan tinggi sungguhan,
+        // bukan scale): bingkai putih menipis sampai habis, foto mengisi layar.
+        const open = { duration: 0.34, immediateRender: false };
+        tl.to(lastWeight, { v: 0, duration: 0.1, immediateRender: false }, 0.56);
+        tl.fromTo(last, { width: lastW, height: lastH, x: () => (W() - lastW()) / 2, rotation: -2 }, { width: W, height: () => h.offsetHeight, x: 0, rotation: 0, ...open }, 0.66);
+        tl.fromTo(frames[n - 1], { paddingTop: 12, paddingRight: 12, paddingLeft: 12, paddingBottom: 48 }, { paddingTop: 0, paddingRight: 0, paddingLeft: 0, paddingBottom: 0, ...open }, 0.66);
+        tl.to(imgs[n - 1], { scale: 1, xPercent: 0, ...open }, 0.66);
+
+        return () => {
+          gsap.ticker.remove(tick);
+          ScrollTrigger.removeEventListener("scrollEnd", settle);
+        };
+      });
+    },
+    { scope: root, dependencies: [data], revertOnUpdate: true },
+  );
+
+  // Kenalan Dulu Yuk + Why We Go: foto dibuka seperti tirai, cerita muncul
+  // kata demi kata dari blur menjadi jelas mengikuti scroll.
+  useGSAP(
+    () => {
+      if (!data || !root.current?.querySelector(".id-photo")) return;
 
       const mm = gsap.matchMedia();
 
       mm.add("(prefers-reduced-motion: no-preference)", () => {
-        const cards = gsap.utils.toArray(".intro-card", stage.current);
+        gsap.from(".id-photo", {
+          clipPath: "inset(100% 0% 0% 0%)",
+          duration: 1.3,
+          ease: "power4.inOut",
+          clearProps: "clipPath",
+          scrollTrigger: { trigger: ".id-photo", start: "top 80%", once: true },
+        });
 
-        const tl = gsap.timeline({
-          defaults: { ease: "none" },
-          scrollTrigger: {
-            trigger: stage.current,
-            start: "top top+=48", // 48px = mt-12 pada root
-            end: `+=${(cards.length - 1) * 100}%`,
-            pin: true,
-            scrub: 0.6,
-            anticipatePin: 1,
-            invalidateOnRefresh: true,
+        gsap.fromTo(
+          ".id-img",
+          { scale: 1.25 },
+          {
+            scale: 1,
+            ease: "none",
+            scrollTrigger: { trigger: ".id-photo", start: "top bottom", end: "bottom top", scrub: true },
+          },
+        );
+
+        gsap.fromTo(
+          ".id-word",
+          { opacity: 0.12, filter: "blur(8px)", yPercent: 25 },
+          {
+            opacity: 1,
+            filter: "blur(0px)",
+            yPercent: 0,
+            ease: "none",
+            stagger: 0.12,
+            scrollTrigger: { trigger: ".id-story", start: "top 80%", end: "bottom 45%", scrub: 0.6 },
+          },
+        );
+
+        gsap.fromTo(
+          ".id-deco",
+          { yPercent: 6 },
+          {
+            yPercent: -6,
+            ease: "none",
+            scrollTrigger: { trigger: ".id-deco", start: "top bottom", end: "bottom top", scrub: true },
+          },
+        );
+      });
+
+      return () => mm.revert();
+    },
+    { scope: root, dependencies: [data], revertOnUpdate: true },
+  );
+
+  // Pita hashtag: dua baris berlawanan arah, scroll mempercepat dan memiringkannya.
+  useGSAP(
+    () => {
+      const tracks = gsap.utils.toArray(".tape-track");
+      if (!data || tracks.length === 0) return;
+
+      const mm = gsap.matchMedia();
+
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        const tweens = tracks.map((t, i) => gsap.fromTo(t, { xPercent: i % 2 ? -50 : 0 }, { xPercent: i % 2 ? 0 : -50, duration: 34 + i * 8, ease: "none", repeat: -1 }));
+
+        const fx = { boost: 0, skew: 0 };
+        const apply = () => {
+          tweens.forEach((tw) => tw.timeScale(1 + fx.boost));
+          gsap.set(tracks, { skewX: fx.skew });
+        };
+
+        const settle = () => gsap.to(fx, { boost: 0, skew: 0, duration: 1.2, ease: "power3.out", onUpdate: apply });
+
+        const trigger = ScrollTrigger.create({
+          trigger: ".tape-zone",
+          start: "top bottom",
+          end: "bottom top",
+          onToggle: (self) => tweens.forEach((tw) => (self.isActive ? tw.resume() : tw.pause())),
+          onUpdate: (self) => {
+            const v = gsap.utils.clamp(-3000, 3000, self.getVelocity());
+            gsap.to(fx, {
+              boost: Math.abs(v) / 450,
+              skew: gsap.utils.clamp(-8, 8, v / -350),
+              duration: 0.25,
+              overwrite: true,
+              onUpdate: apply,
+              onComplete: settle,
+            });
           },
         });
 
-        cards.forEach((card, i) => {
-          if (i === 0) return;
-
-          // Foto baru naik dari bawah dan menutupi yang lama
-          tl.fromTo(card, { yPercent: 105 }, { yPercent: 0, duration: 1 }, i - 1);
-
-          // Foto sebelumnya mengecil dan bergeser ke atas, jadi terlihat menumpuk
-          for (let j = 0; j < i; j++) {
-            const depth = Math.min(i - j, 3);
-            tl.to(cards[j], { y: -depth * 24, scale: 1 - depth * 0.05, duration: 1 }, i - 1);
-          }
+        gsap.from(".tape-wrap", {
+          xPercent: (i) => (i % 2 ? 8 : -8),
+          opacity: 0,
+          duration: 1.2,
+          ease: "power3.out",
+          stagger: 0.15,
+          scrollTrigger: { trigger: ".tape-zone", start: "top 80%", once: true },
         });
+
+        return () => {
+          trigger.kill();
+          tweens.forEach((tw) => tw.kill());
+        };
       });
 
       return () => mm.revert();
@@ -129,9 +366,7 @@ function About() {
     );
   }
 
-  const { title, introItems, philosophy, vision, mission, workflow, team } = data;
-
-  const missionItems = mission?.filter(Boolean) ?? [];
+  const { title, introText, introItems, identity } = data;
 
   const titleText = title || "Tentang";
   const titleLines = titleText
@@ -140,170 +375,143 @@ function About() {
     .filter(Boolean);
   const titleFlat = titleLines.join(" ");
 
+  const idTitleLines = (identity?.title || "Kenalan\nDulu Yuk!")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const idPhoto = identity?.photo?.asset ? identity.photo : null;
+  const idDoodle = identity?.doodle?.asset ? identity.doodle : null;
+  const idIntro = identity?.intro || `Kisah dimulai dari Tahun 2022. ${AGENCY} tumbuh sebagai perusahaan yang tidak hanya fokus pada bisnis kreatif yang dijalankan, tetapi juga mengupayakan dampak positif bagi ekosistem dan industri.`;
+  const idHighlight = identity?.introHighlight ?? (identity?.intro ? "" : "Tahun 2022");
+  const idLabel = identity?.storyLabel || WHY_LABEL;
+  const idStory = identity?.story || WHY_STORY;
+  const idWords = idStory.split(/\s+/).filter(Boolean);
+  const idTags = identity?.hashtags?.filter(Boolean).length ? identity.hashtags.filter(Boolean) : DEFAULT_HASHTAGS;
+
   return (
     <>
       <title>{`${titleFlat} | Ruang Filo`}</title>
 
-      <div ref={root} className={`${WHITE_GRADIENT} text-primary mt-12`}>
-        {/* Wrapper yang di-pin: judul + galeri */}
-        <div ref={stage} className="flex h-svh flex-col overflow-hidden motion-reduce:block motion-reduce:h-auto motion-reduce:overflow-visible">
-          <header className="shrink-0 px-6 pb-4 pt-12">
-            <h1 className="font-display text-[clamp(2rem,5vw,4rem)] leading-[0.9]">
+      <div ref={root} className={`${WHITE_GRADIENT} text-primary mt-12 overflow-x-clip`}>
+        {/* Hero: judul raksasa + foto yang lewat saat scroll */}
+        <section ref={hero} aria-label="Galeri tim" className="relative">
+          <div className="hero-title relative z-10 flex flex-col items-center justify-center px-6 py-16 text-center md:py-24">
+            <h1 className="font-display text-[clamp(3rem,11vw,10rem)] leading-[0.9]">
               {titleLines.map((line, i) => (
-                <span key={i} className="block">
+                <span key={i} className="hero-line block will-change-transform">
                   <MaskText delay={i * 0.1}>{line}</MaskText>
                 </span>
               ))}
             </h1>
-          </header>
+            {introText && (
+              <p data-reveal="fade" data-delay="0.3" className="hero-intro mt-6 max-w-sm text-base leading-relaxed md:text-lg">
+                {introText}
+              </p>
+            )}
+          </div>
 
-          {introItems?.length > 0 && (
-            <section aria-label="Galeri tim" className="relative flex min-h-0 flex-1 items-start justify-center px-6 pb-8 pt-4 motion-reduce:block">
-              <div className="relative aspect-video max-h-full w-full max-w-7xl motion-reduce:mx-auto motion-reduce:aspect-auto motion-reduce:max-h-none motion-reduce:space-y-6">
-                {introItems.map((item, i) => (
-                  <div key={item._key} className="intro-card absolute inset-0 origin-top overflow-hidden bg-foreground/10 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.4)] motion-reduce:static motion-reduce:aspect-video">
+          <div className="hero-strip relative flex snap-x gap-[5vw] overflow-x-auto px-6 pb-16 md:pb-0">
+            {introItems?.map((item, i) => (
+              <div key={item._key} className="hero-slot shrink-0 snap-center" style={{ height: `clamp(240px, ${CARD_H[i % CARD_H.length]}svh, 560px)`, aspectRatio: "5 / 6" }}>
+                <div className="hero-card h-full w-full bg-background p-3 pb-12 text-primary shadow-[0_2px_6px_rgb(0_0_0/0.06),0_14px_32px_-10px_rgb(0_0_0/0.18)]">
+                  <div className="h-full w-full overflow-hidden bg-foreground/10">
                     <img
-                      src={introUrl(item.photo, 1200)}
-                      srcSet={`${introUrl(item.photo, 800)} 800w, ${introUrl(item.photo, 1200)} 1200w, ${introUrl(item.photo, 1800)} 1800w`}
-                      sizes="(min-width: 896px) 896px, 100vw"
+                      src={ringUrl(item.photo, 640)}
+                      srcSet={`${ringUrl(item.photo, 400)} 400w, ${ringUrl(item.photo, 640)} 640w, ${ringUrl(item.photo, 960)} 960w`}
+                      sizes="(min-width: 768px) 30vw, 62vw"
                       alt={item.photo.alt || ""}
-                      loading={i === 0 ? "eager" : "lazy"}
+                      loading={i < 3 ? "eager" : "lazy"}
                       decoding="async"
-                      className="h-full w-full object-cover"
+                      draggable={false}
+                      className="hero-img h-full w-full select-none object-cover"
                     />
                   </div>
-                ))}
-              </div>
-            </section>
-          )}
-        </div>
-
-        {philosophy?.length > 0 && (
-          <section className="relative px-6 py-24" aria-labelledby="philosophy-title">
-            <RevealLine className="absolute inset-x-0 top-0" />
-
-            <div className="grid gap-6 md:grid-cols-12">
-              <h2 id="philosophy-title" className="font-display text-4xl md:col-span-4 md:text-5xl">
-                <MaskText>Filosofi</MaskText>
-              </h2>
-              <div data-reveal="fade" data-delay="0.15" className="md:col-span-8">
-                <RichText value={philosophy} className="text-lg" />
-              </div>
-            </div>
-          </section>
-        )}
-
-        {(vision || missionItems.length > 0) && (
-          <section className="bg-primary px-6 py-24 text-background" aria-label="Visi dan misi">
-            <div className="grid gap-16 md:grid-cols-2">
-              {vision && (
-                <div>
-                  <h2 className="font-display text-4xl md:text-5xl">
-                    <MaskText>Visi</MaskText>
-                  </h2>
-                  <p data-reveal="fade" data-delay="0.15" className="mt-6 whitespace-pre-line font-display text-3xl leading-tight md:text-4xl">
-                    {vision}
-                  </p>
                 </div>
-              )}
+              </div>
+            ))}
+          </div>
+        </section>
 
-              {missionItems.length > 0 && (
-                <div>
-                  <h2 className="font-display text-4xl md:text-5xl">
-                    <MaskText delay={0.1}>Misi</MaskText>
-                  </h2>
-                  <ul className="mt-6 space-y-4 text-lg">
-                    {missionItems.map((item, index) => (
-                      <li key={index} className="relative pt-4">
-                        <RevealLine tone="bg-background/40" delay={0.15 + index * 0.1} className="absolute inset-x-0 top-0" />
-                        <span data-reveal="fade" data-delay={0.2 + index * 0.1} className="block">
-                          {item}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-          </section>
-        )}
+        {/* Kenalan Dulu Yuk */}
+        <section className="relative px-6 pb-12 pt-24 md:px-12 md:pb-16 md:pt-40 lg:px-20" aria-labelledby="identity-title">
+          <div className="relative mx-auto max-w-[1400px]">
+            {idDoodle ? (
+              <img src={doodleUrl(idDoodle, 1000)} alt="" aria-hidden="true" loading="lazy" decoding="async" className="id-deco pointer-events-none absolute -top-8 right-0 hidden w-[45%] max-w-2xl opacity-70 md:block" />
+            ) : (
+              <div aria-hidden="true" className="id-deco pointer-events-none absolute right-0 top-0 hidden h-full w-[40%] md:block">
+                <div className="absolute -right-24 top-1/2 size-[34rem] -translate-y-1/2 rounded-full border border-primary/15" />
+                <div className="absolute -right-4 top-1/2 size-[22rem] -translate-y-1/2 rounded-full border border-primary/20" />
+                <div className="absolute right-16 top-1/2 size-[10rem] -translate-y-1/2 rounded-full bg-primary/5" />
+              </div>
+            )}
 
-        {workflow?.length > 0 && (
-          <section className="px-6 py-24" aria-labelledby="workflow-title">
-            <h2 id="workflow-title" className="font-display text-[clamp(2.5rem,8vw,7rem)] leading-none">
-              <MaskText>Cara kerja</MaskText>
-            </h2>
-
-            <ol className="mt-12">
-              {workflow.map((step, index) => (
-                <li key={step._key} className="relative grid gap-4 py-8 md:grid-cols-12 md:items-baseline">
-                  <RevealLine className="absolute inset-x-0 top-0" />
-
-                  <span data-reveal="fade" className="text-sm md:col-span-1">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <h3 className="font-display text-3xl md:col-span-5 md:text-5xl">
-                    <MaskText delay={0.1}>{step.title}</MaskText>
-                  </h3>
-                  {step.description && (
-                    <p data-reveal="fade" data-delay="0.2" className="max-w-md md:col-span-6">
-                      {step.description}
-                    </p>
+            <div className="relative z-10 grid gap-12 md:grid-cols-12 md:items-center md:gap-x-12 lg:gap-x-20">
+              <div className="md:col-span-5">
+                <div className="id-photo overflow-hidden rounded-2xl">
+                  {idPhoto ? (
+                    <img
+                      src={photoUrl(idPhoto, 800)}
+                      srcSet={`${photoUrl(idPhoto, 500)} 500w, ${photoUrl(idPhoto, 800)} 800w, ${photoUrl(idPhoto, 1200)} 1200w`}
+                      sizes="(min-width: 768px) 40vw, 100vw"
+                      width={800}
+                      height={1000}
+                      alt={idPhoto.alt || `Tim ${AGENCY}`}
+                      loading="lazy"
+                      decoding="async"
+                      className="id-img aspect-4/5 w-full bg-foreground/10 object-cover"
+                    />
+                  ) : (
+                    <div aria-hidden="true" className="id-img aspect-4/5 w-full bg-foreground/10" />
                   )}
-                </li>
-              ))}
-            </ol>
+                </div>
+              </div>
 
-            <RevealLine />
-          </section>
-        )}
+              <div className="md:col-span-7">
+                <h2 id="identity-title" className="font-display text-[clamp(3.5rem,9vw,9rem)] leading-[0.92]">
+                  <span className="sr-only">{idTitleLines.join(" ")}</span>
+                  <span aria-hidden="true">
+                    {idTitleLines.map((line, i) => (
+                      <span key={i} className={`block ${i === 0 ? "font-semibold" : "font-light"}`}>
+                        <MaskText delay={i * 0.12}>{line}</MaskText>
+                      </span>
+                    ))}
+                  </span>
+                </h2>
 
-        {team?.length > 0 && (
-          <section className="relative px-6 pb-24" aria-labelledby="team-title">
-            {/* <RevealLine className="absolute inset-x-0 top-0" /> */}
+                <p data-reveal="fade" data-delay="0.3" className="mt-10 max-w-2xl text-lg leading-relaxed md:text-xl lg:text-2xl">
+                  {withHighlight(idIntro, idHighlight)}
+                </p>
+              </div>
+            </div>
 
-            <h2 id="team-title" className="font-display text-[clamp(2.5rem,8vw,7rem)] leading-none">
-              <MaskText>Tim</MaskText>
-            </h2>
+            {/* Why We Go */}
+            <div className="relative z-10 mt-24 grid gap-6 md:mt-32 md:grid-cols-12 md:gap-x-12 lg:gap-x-20">
+              <p data-reveal="fade" className="text-sm font-medium md:col-span-2 md:pt-4">
+                {idLabel}
+              </p>
+              <p className="id-story font-display text-[clamp(1.5rem,3vw,2.75rem)] leading-snug md:col-span-10">
+                {idWords.map((word, i) => (
+                  <span key={i}>
+                    <span className="id-word inline-block will-change-[filter,opacity,transform]">{word}</span>{" "}
+                  </span>
+                ))}
+              </p>
+            </div>
+          </div>
+        </section>
 
-            <ul className="mt-12 grid gap-x-4 gap-y-10 grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
-              {team.map((member, index) => {
-                const delay = (index % 6) * 0.08;
+        {/* Hashtag */}
+        <section aria-label="Hashtag kami" className="tape-zone relative overflow-hidden py-12 md:py-20">
+          <p className="sr-only">{idTags.join(", ")}</p>
 
-                return (
-                  <li key={member._key}>
-                    {member.photo?.asset ? (
-                      <div data-reveal="clip" data-delay={delay} className="overflow-hidden">
-                        <img
-                          src={photoUrl(member.photo, 600)}
-                          srcSet={`${photoUrl(member.photo, 400)} 400w, ${photoUrl(member.photo, 600)} 600w, ${photoUrl(member.photo, 900)} 900w`}
-                          sizes="(min-width: 1024px) 16vw, (min-width: 640px) 33vw, 50vw"
-                          width={600}
-                          height={750}
-                          alt={member.photo.alt || member.name}
-                          loading="lazy"
-                          decoding="async"
-                          className="aspect-4/5 w-full bg-foreground/10 object-cover"
-                        />
-                      </div>
-                    ) : (
-                      <div data-reveal="clip" data-delay={delay} aria-hidden="true" className="aspect-4/5 w-full bg-foreground/10" />
-                    )}
+          <div className="tape-wrap relative z-10 -mx-[5%] w-[110%] -rotate-2 bg-primary py-3 text-white md:py-4">
+            <TapeRow tags={idTags} />
+          </div>
 
-                    <h3 data-reveal="fade" data-delay={delay + 0.3} className="mt-3 font-display text-lg md:text-xl">
-                      {member.name}
-                    </h3>
-                    {member.role && (
-                      <p data-reveal="fade" data-delay={delay + 0.4} className="mt-1 text-sm opacity-60">
-                        {member.role}
-                      </p>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        )}
+          <div className="tape-wrap relative -mx-[5%] -mt-4 w-[110%] rotate-1 border-y border-primary/30 py-3 text-secondary md:-mt-6 md:py-4">
+            <TapeRow tags={[...idTags].reverse()} outline />
+          </div>
+        </section>
       </div>
     </>
   );

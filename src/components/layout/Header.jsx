@@ -31,9 +31,13 @@ function ContactButton({ className = "", onClick }) {
       target="_blank"
       rel="noopener noreferrer"
       onClick={onClick}
-      className={`inline-flex items-center gap-2 rounded-full bg-[#00d756] px-5 py-2 text-white transition-colors duration-300 hover:bg-[#00bf4c] focus-visible:outline-2 focus-visible:outline-offset-4 motion-reduce:transition-none ${className}`}
+      className={`relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-[#00d756] px-5 py-2 text-white shadow-[0_4px_14px_rgba(0,215,86,0.3),inset_0_1px_0_rgba(255,255,255,0.35)] transition-[background-color,transform] duration-300 hover:scale-105 hover:bg-[#00bf4c] focus-visible:outline-2 focus-visible:outline-offset-4 motion-reduce:transition-none ${className}`}
     >
-      <FaWhatsapp className="size-5" aria-hidden="true" />
+      {/* chip logo: putih transparan polos dengan sedikit highlight, tanpa blur dan specular */}
+      <span aria-hidden="true" className="relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-[30%] bg-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.5)]">
+        <span className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-linear-to-b from-white/25 to-transparent" />
+        <FaWhatsapp className="relative size-5" />
+      </span>
       Contact
       <span className="sr-only"> (buka WhatsApp di tab baru)</span>
     </a>
@@ -238,11 +242,20 @@ function Header() {
         startHideTimer();
       }}
       className={`fixed inset-x-0 top-0 z-50 shadow-[0_10px_30px_-12px_rgb(0_0_0/0.35)] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${
-        shown ? "transition-[translate,background-color,color]" : "-translate-y-[calc(100%+3rem)] transition-[translate]"
-      } ${primaryBar ? "bg-primary text-white" : "bg-white text-primary"}`}
+        shown ? "transition-[translate,color]" : "-translate-y-[calc(100%+3rem)] transition-[translate]"
+      } ${primaryBar ? "text-white" : "text-primary"}`}
     >
       {/* Mobile: logo | hamburger. Desktop: logo | navigasi (tepat di tengah) | Contact */}
       <div className="relative z-20 grid h-16 grid-cols-[1fr_auto] items-center px-6 md:grid-cols-[1fr_auto_1fr]">
+        {/* Lapisan glass di belakang konten bar */}
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 -z-10 border-b backdrop-blur-xl backdrop-saturate-150 transition-colors duration-300 motion-reduce:transition-none ${
+            primaryBar ? "border-white/30 bg-primary/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]" : "border-white/80 bg-white/80 shadow-[inset_0_1px_0_rgba(255,255,255,1)]"
+          }`}
+        >
+          <span className={`absolute inset-0 ${primaryBar ? "bg-white/15" : "bg-linear-to-b from-white/70 to-transparent"}`} />
+        </span>
         <Link to="/" onClick={close} className={`justify-self-start font-display text-xl focus-visible:outline-2 focus-visible:outline-offset-4 ${outline}`}>
           {/* Logo asli ada di atas navbar putih. Di navbar primary diubah jadi putih lewat filter */}
           <img src={FiloLogo} className={`h-8 w-auto object-contain transition-[filter] duration-300 ${primaryBar ? "brightness-0 invert" : ""}`} alt="" />

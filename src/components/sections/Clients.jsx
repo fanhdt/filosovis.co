@@ -34,9 +34,8 @@ function buildRow(data, rowIndex) {
   return { group, duration };
 }
 
-// Kartu logo: semua biru, naik + membesar + lebih gelap saat hover
 const TILE =
-  "isolate flex h-full items-center justify-center rounded-2xl px-6 transition duration-300 ease-out md:px-10 hover:-translate-y-1 hover:scale-105 focus-visible:-translate-y-1 focus-visible:scale-105 motion-reduce:transition-none";
+  "group/tile isolate flex h-full items-center justify-center rounded-2xl px-6 transition duration-300 ease-out md:px-10 hover:-translate-y-1 hover:scale-105 focus-visible:-translate-y-1 focus-visible:scale-105 motion-reduce:transition-none";
 
 function Clients() {
   const { data, error, loading } = useSanityQuery(query);
@@ -145,7 +144,7 @@ function Clients() {
                             srcSet={`${logoUrl(client.logo, 320)} 1x, ${logoUrl(client.logo, 640)} 2x`}
                             alt={hidden ? "" : alt}
                             decoding="async"
-                            className="h-10 w-auto max-w-full object-contain grayscale brightness-50 opacity-70 md:h-14"
+                            className="h-10 w-auto max-w-full object-contain grayscale brightness-50 opacity-70 transition-[filter,opacity] duration-300 ease-out group-hover/tile:grayscale-0 group-hover/tile:brightness-100 group-hover/tile:opacity-100 group-focus-visible/tile:grayscale-0 group-focus-visible/tile:brightness-100 group-focus-visible/tile:opacity-100 motion-reduce:transition-none md:h-14"
                           />
                         );
 

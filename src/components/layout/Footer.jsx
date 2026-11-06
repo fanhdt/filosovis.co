@@ -13,7 +13,8 @@ const query = `*[_type == "siteSettings"][0]{
   agencyName,
   tagline,
   email,
-  phone
+  phone,
+  address
 }`;
 
 // Ganti href dengan akun sosial media yang asli
@@ -37,6 +38,7 @@ function Footer() {
   const tagline = data?.tagline;
   const email = data?.email;
   const phone = data?.phone;
+  const address = data?.address;
 
   const whatsappUrl = phone ? `https://wa.me/${toWhatsAppNumber(phone)}?text=${encodeURIComponent(`Halo ${agencyName}, saya ingin konsultasi gratis.`)}` : null;
 
@@ -125,17 +127,21 @@ function Footer() {
         </nav>
 
         <div className="ft-fade md:col-span-5 md:col-start-8">
-          <p className="text-sm opacity-80">Bisnis:</p>
+          <p className="text-sm opacity-80 ">Kontak :</p>
 
-          {email && (
-            <a href={`mailto:${email}`} className="mt-1 block break-all text-lg hover:underline focus-visible:outline-background">
-              {email}
-            </a>
-          )}
+          <div className="ft-fade md:col-span-5 md:col-start-8 text-sm">
+            {email && (
+              <a href={`mailto:${email}`} className="mt-1 block break-all hover:underline focus-visible:outline-background text-sm">
+                {email}
+              </a>
+            )}
 
-          {phone && <p className="mt-1 text-lg">{phone}</p>}
+            {phone && <p className="mt-1 text-sm">{phone}</p>}
 
-          {error && <p role="alert">Kontak belum bisa dimuat. Coba refresh halaman.</p>}
+            {address && <address className="mt-1 whitespace-pre-line text-sm not-italic">{address}</address>}
+
+            {error && <p role="alert">Kontak belum bisa dimuat. Coba refresh halaman.</p>}
+          </div>
         </div>
       </div>
 

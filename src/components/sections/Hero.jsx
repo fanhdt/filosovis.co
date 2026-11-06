@@ -10,23 +10,23 @@ import { BLUE_GRADIENT, WHITE_GRADIENT } from "../../lib/gradients";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
-const introTitle = ["We Create to", "be Seen"];
-const lines = ["Creative agency", "yang ngerti", "kamu."];
-const statement = ["Bukan cuma", "bikin sesuatu", "yang Keren."];
+const introTitle = ["Saatnya Brandmu", <i>Naik Level</i>];
+const lines = ["Kami Adalah", "TIM Kreatif", "Bisnismu"];
+const statement = ["Bantu Kamu", "mulai dari", "strategi, eksekusi,", "sampai optimasi."];
 
 const words = [
-  { label: "Content", angle: 270 },
-  { label: "Design", angle: 180 },
-  { label: "Digital", angle: 0 },
-  { label: "Ide", angle: 90 },
+  { label: "Planning", angle: 270 },
+  { label: "Shooting", angle: 180 },
+  { label: "Editing", angle: 0 },
+  { label: "Posting", angle: 90 },
 ];
 
 const ringDepths = [0.4, 0.95, 1.5, 2.05, 2.6, 3.15, 3.6, 4.1];
 
 const stats = [
-  { value: 300, suffix: "+", label: "Brands" },
-  { value: 3000, suffix: "+", label: "Project" },
-  { value: 30000, suffix: "+", label: "Campaign" },
+  { value: 500, suffix: "+", label: "Brands" },
+  { value: 1000, suffix: "+", label: "Project" },
+  { value: 95, suffix: "%", label: "CSAT" },
 ];
 const STAT_START = 3.8;
 const STAT_GAP = 0.7;
@@ -57,13 +57,11 @@ const socials = [
 const VIDEO_PATTERN = /\.(mp4|webm|ogg|mov)(\?.*)?$/i;
 
 const works = workPhotos.map((p, i) => ({ id: `work-${i + 1}`, isVideo: VIDEO_PATTERN.test(p.src), ...p }));
-// Foto di stasiun 2 (di samping statement), 8 foto dengan z berbeda-beda
 
-// ---------- Matematika kamera ----------
 const TAU = Math.PI * 2;
-const K = Math.LN2 * 2; // laju zoom: tiap 1 satuan jarak = skala x4
-const STATIONS = 8.3; // total jarak tempuh kamera
-const DWELL = 0.55; // 0 = laju konstan, makin besar = makin lama berhenti di stasiun
+const K = Math.LN2 * 2;
+const STATIONS = 8.3;
+const DWELL = 0.55;
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const smooth = (v) => {
@@ -72,7 +70,6 @@ const smooth = (v) => {
 };
 const ramp = (v, a, b) => smooth((v - a) / (b - a));
 
-// ---------- Acak ----------
 const rand = (a, b) => a + Math.random() * (b - a);
 
 const shuffle = (arr) => {
@@ -84,8 +81,6 @@ const shuffle = (arr) => {
   return a;
 };
 
-// Pilih n sel yang saling bersebelahan (tumbuh dari satu sel awal), jadi tidak ada yang terpisah sendiri.
-// rolls = angka acak yang disimpan, supaya hasilnya tetap sama saat layar di-resize
 function cluster(n, cols, rows, rolls) {
   const total = cols * rows;
   const picked = [Math.floor(rolls[0] * total)];
@@ -103,8 +98,6 @@ function cluster(n, cols, rows, rolls) {
   return picked;
 }
 
-// Titik di jalur persegi (mulai dari kiri atas, searah jarum jam) beserta arah normal ke luar.
-// ex/ey = setengah lebar/tinggi jalur, s = jarak tempuh sepanjang jalur
 function ringPoint(s, ex, ey) {
   const long = 2 * ex;
   const short = 2 * ey;
@@ -117,7 +110,6 @@ function ringPoint(s, ex, ey) {
   return { x: -ex, y: ey - s, nx: -1, ny: 0 };
 }
 
-// Progress scroll (0..1) -> posisi kamera, melambat di tiap stasiun (bilangan bulat)
 function cameraAt(progress) {
   const u = progress * STATIONS;
   const k = Math.floor(u);
@@ -146,8 +138,6 @@ function paint(el, x, y, s, o, b) {
 
 const depth = (z, rate) => ({ "data-z": z, "data-rate": rate });
 
-// Kartu foto (stasiun 2) bergaya polaroid. .photo-tilt = elemen yang dimiringkan secara acak
-
 function Hero() {
   const container = useRef(null);
 
@@ -163,7 +153,6 @@ function Hero() {
         },
         (context) => {
           const { desktop } = context.conditions;
-          // length mengikuti STATIONS (8.3) supaya kecepatan scroll bagian lama tetap sama
           const cfg = desktop ? { length: 13.9, rx: 0.34, ry: 0.17, blurMul: 1 } : { length: 11.7, rx: 0.3, ry: 0.2, blurMul: 0.6 };
 
           const q = (selector) => gsap.utils.toArray(selector, root);
@@ -192,9 +181,7 @@ function Hero() {
             const slots = shuffle(kids.map((_, i) => i));
 
             if (list.dataset.scatter === "ring") {
-              const phase = Math.random(); // titik awal putaran (mobile), acak tiap muat halaman
-
-              // Hitung jumlah ikon per sisi, dan nomor urut tiap ikon di sisinya (atas ke bawah)
+              const phase = Math.random();
               const sideCount = [0, 0];
               kids.forEach((el) => {
                 sideCount[Number(el.dataset.side) || 0]++;
@@ -202,7 +189,7 @@ function Hero() {
               const sideSeen = [0, 0];
 
               kids.forEach((el, i) => {
-                const side = Number(el.dataset.side) || 0; // 0 = kiri, 1 = kanan
+                const side = Number(el.dataset.side) || 0;
                 const idx = sideSeen[side]++;
                 scatterItems.push({
                   el,
@@ -222,7 +209,7 @@ function Hero() {
             }
 
             const rolls = Array.from({ length: 64 }, () => Math.random());
-            const gap = Number(list.dataset.gap) || 1.08; // makin besar, makin renggang (foto miring butuh ruang lebih)
+            const gap = Number(list.dataset.gap) || 1.08;
             kids.forEach((el, i) => {
               scatterItems.push({ el, fit: { rolls, slot: slots[i], n: kids.length, gap, rx: Math.random(), ry: Math.random() } });
               const tilt = el.querySelector(".photo-tilt");
@@ -230,7 +217,6 @@ function Hero() {
             });
           });
 
-          // Kartu platform idle: bergoyang pelan terus-menerus (di wrapper dalam, supaya tidak bentrok dengan transform kedalaman)
           q(".card-float").forEach((el) => {
             gsap.set(el, { rotation: rand(-9, 9) });
             gsap.to(el, {
@@ -496,7 +482,7 @@ function Hero() {
       {/* Layer 1 (stasiun 0): We Create to / be Seen di tengah, 4 ikon platform di kiri dan 4 di kanannya (idle bergoyang) */}
       <div className="px-6 pb-12 pt-16 motion-safe:pointer-events-none motion-safe:absolute motion-safe:inset-0 motion-safe:flex motion-safe:items-center motion-safe:py-0">
         <div className="w-full text-center">
-          <h1 id="hero-title" className="font-display text-[clamp(3rem,10vw,9.5rem)] leading-[0.9] tracking-tight">
+          <h1 id="hero-title" className="font-display text-[clamp(2rem,8vw,7.5rem)] leading-[0.9] tracking-tight">
             {introTitle.map((line, i) => (
               <span key={line} {...depth(0, 1 + i * 0.2)} className="depth-item intro-mask relative my-[-0.12em] block overflow-hidden py-[0.12em]">
                 <span className="intro-line block">{line}</span>
@@ -505,7 +491,7 @@ function Hero() {
           </h1>
 
           <div {...depth(0, 1.4)} className="depth-item intro-sub relative mt-6">
-            <p className="intro-fade font-display text-[clamp(1.25rem,2.6vw,2.25rem)]">Filosovis.co</p>
+            <p className="intro-fade font-display text-[clamp(1.25rem,2.6vw,2.25rem)]">Filosovis Agency</p>
           </div>
 
           <ul data-scatter="ring" aria-label="Sosial media" className="mx-auto mt-10 grid max-w-md grid-cols-4 gap-3 motion-safe:absolute motion-safe:inset-0 motion-safe:mx-0 motion-safe:mt-0 motion-safe:block motion-safe:max-w-none">
@@ -520,15 +506,16 @@ function Hero() {
                 >
                   <div className="card-float">
                     <div
-                      className="intro-fade relative flex aspect-square items-center justify-center overflow-hidden rounded-[30%] border border-white/40 shadow-[0_8px_32px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.6)] backdrop-blur-xl backdrop-saturate-150 transition-transform duration-300 hover:scale-110"
-                      style={{ color: social.color, background: "linear-gradient(135deg, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0.12) 100%)" }}
+                      className="intro-fade relative flex aspect-square items-center justify-center overflow-hidden rounded-[30%] border border-white/80 shadow-[0_8px_32px_rgba(0,0,0,0.22),inset_0_1.5px_0_rgba(255,255,255,1),inset_0_-1px_0_rgba(255,255,255,0.4),inset_0_0_18px_rgba(255,255,255,0.45)] transition-transform duration-300 hover:scale-110"
+                      style={{ color: social.color }}
                     >
-                      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-linear-to-b from-white/35 to-transparent" />
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute right-[-15%] top-[-15%] size-3/5 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.95)_0%,rgba(255,255,255,0.45)_35%,transparent_70%)] blur-[2px]"
-                      />
-                      <span className="relative flex size-full items-center justify-center">{social.icon}</span>
+                      {/* lapisan biru dikurangi supaya putihnya lebih dominan */}
+                      <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-primary opacity-60 filter-[brightness(1.1)_saturate(2)]" />
+                      {/* lapisan putih kaca, lebih tebal */}
+                      <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.8)_0%,rgba(255,255,255,0.45)_50%,rgba(255,255,255,0.3)_100%)]" />
+                      {/* gloss atas */}
+                      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-linear-to-b from-white/70 via-white/20 to-transparent" />
+                      <span className="relative flex size-full items-center justify-center drop-shadow-[0_2px_4px_rgba(255,255,255,0.55)]">{social.icon}</span>
                     </div>
                   </div>
                 </a>
@@ -549,7 +536,7 @@ function Hero() {
         </h2>
 
         <div className="hero-footer mt-16 flex flex-col gap-8 motion-safe:pointer-events-auto md:flex-row md:items-end md:justify-between">
-          <p className="max-w-md text-lg">Teman konsultasi untuk desain, konten, dan brand kamu. Santai ngobrolnya, serius hasilnya.</p>
+          <p className="max-w-md text-lg">Tim Filosovis terdiri dari berbagai divisi dan siap bantu kamu kapanpun :3</p>
           <Link to="/works" className="inline-block self-start border border-background px-6 py-3 transition-colors hover:bg-background hover:text-primary focus-visible:outline-background md:self-auto">
             Lihat karya →
           </Link>
@@ -559,7 +546,7 @@ function Hero() {
       {/* Layer 3 (stasiun 2): statement + foto karya polaroid (posisi acak, z berbeda, miring acak) */}
       <div className="px-6 pb-16 motion-safe:pointer-events-none motion-safe:absolute motion-safe:inset-0 motion-safe:flex motion-safe:items-center motion-safe:pb-0">
         <div className="grid w-full items-center gap-10 md:grid-cols-12">
-          <p className="font-display text-[clamp(2.5rem,8vw,7.5rem)] leading-[0.95] md:col-span-5">
+          <p className="font-display text-[clamp(2rem,7vw,6.5rem)] leading-[0.95] md:col-span-5">
             {statement.map((line, i) => (
               <span key={line} {...depth(2, 1 + i * 0.35)} className="depth-item relative my-[-0.1em] block py-[0.1em]">
                 {line}
@@ -604,8 +591,8 @@ function Hero() {
         className={`${WHITE_GRADIENT} px-4 py-16 text-primary md:px-10 motion-safe:pointer-events-none motion-safe:absolute motion-safe:inset-0 motion-safe:flex motion-safe:flex-col motion-safe:items-center motion-safe:justify-center motion-safe:bg-transparent motion-safe:bg-none motion-safe:py-0`}
       >
         <div className="stat-title text-center motion-safe:opacity-0">
-          <h2 className="font-display text-[clamp(2rem,5vw,4.5rem)] leading-[1.05]">Brand yang bekerja sama dengan kami</h2>
-          <p className="mx-auto mt-4 max-w-2xl text-lg opacity-70">Dipercaya brand dan institusi dari berbagai industri untuk tumbuh lewat konten, desain, dan strategi digital yang terukur.</p>
+          <h2 className="font-display text-[clamp(2rem,5vw,4.5rem)] leading-[1.05]">Sejak Tahun 2022</h2>
+          <p className="mx-auto mt-4 max-w-2xl text-lg opacity-70">Filosovis Agency telah dipercaya oleh brand lintas industri untuk melahirkan karya yang memberi dampak positif bagi pertumbuhan bisnis</p>
         </div>
 
         <ul className="mt-10 grid w-full max-w-368 gap-4 md:grid-cols-3 md:gap-6">
@@ -625,12 +612,12 @@ function Hero() {
         <div className="mx-auto grid w-full max-w-368 items-center gap-6 md:grid-cols-2 md:gap-16">
           <div>
             <h2 className="font-display text-[clamp(2.5rem,5.5vw,5.5rem)] leading-none">
-              <span className="sol-item block motion-safe:opacity-0">Satu Pintu</span>
+              <span className="sol-item block motion-safe:opacity-0 upper">Satu Pintu</span>
               <span className="sol-item block motion-safe:opacity-0">Beragam Solusi Kreatif</span>
             </h2>
 
             <p className="sol-item mt-7 max-w-xl text-lg motion-safe:opacity-0">
-              Dari strategi, desain, sampai produksi konten dan kampanye digital, semuanya kami urus di satu tempat. Kamu cukup fokus ke bisnis, kami yang bikin brand kamu terlihat, diingat, dan dipilih.
+              Pusing urus brand sendiri? Semua yang kamu butuhkan ada disini! <span className="font-bold">SATU PINTU</span>. Sejuta inovasi dan solusi kreatif untuk brandmu. #OneStopCreativeSolution
             </p>
 
             <div className="sol-item mt-8 motion-safe:opacity-0">
@@ -640,7 +627,7 @@ function Hero() {
                 rel="noopener noreferrer"
                 className={`pointer-events-auto inline-block rounded-lg ${BLUE_GRADIENT} px-6 py-3 text-background transition-opacity hover:opacity-90 focus-visible:outline-primary`}
               >
-                Konsultasi Gratis
+                Buka Pintu
               </a>
             </div>
           </div>

@@ -84,8 +84,6 @@ function ProjectCard({ project, className = "", revealDelay = 0 }) {
 
   return (
     <article ref={root} className={className}>
-      {/* Kartu tanpa border: bentuknya dibangun dari bayangan berlapis (dekat + jauh).
-          Hover: bayangan makin dalam. Kemiringan 3D dikerjakan hook useCardTilt lewat atribut data-tilt */}
       <Link
         to={`/works/${slug}`}
         data-tilt
@@ -93,7 +91,6 @@ function ProjectCard({ project, className = "", revealDelay = 0 }) {
       >
         {/* Bingkai foto */}
         <div className="card-frame relative aspect-4/5 overflow-hidden rounded-lg bg-primary/30">
-          {/* card-zoom dianimasikan GSAP, img di dalamnya khusus untuk hover CSS */}
           <div className="card-zoom h-full w-full">
             <img
               src={buildUrl(image, 800)}
@@ -108,15 +105,12 @@ function ProjectCard({ project, className = "", revealDelay = 0 }) {
             />
           </div>
 
-          {/* Layer gallery: tersembunyi lewat clip-path sampai hook menganimasikannya.
-              Dekoratif, jadi alt kosong dan aria-hidden */}
           {gallery.map((photo, i) => (
             <div key={photo.asset._ref || photo.asset._id || i} data-gallery-slide aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden [clip-path:inset(0%_0%_0%_100%)]">
               <img src={buildUrl(photo, 800)} width={800} height={1000} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
             </div>
           ))}
 
-          {/* Progress bar bersegmen: 1 segmen untuk cover + 1 per foto gallery */}
           {gallery.length > 0 && (
             <div data-gallery-bars aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 flex gap-1 bg-linear-to-t from-black/40 to-transparent p-3 pt-8 opacity-0">
               {Array.from({ length: gallery.length + 1 }).map((_, i) => (
@@ -128,11 +122,8 @@ function ProjectCard({ project, className = "", revealDelay = 0 }) {
           )}
         </div>
 
-        {/* Caption ala polaroid */}
-        {/* Caption ala polaroid */}
         <h3 className="card-text mt-4 font-display text-xl leading-tight lg:text-2xl">{title}</h3>
-
-        <div className="card-text mt-3 flex items-center justify-between gap-3 border-t border-primary/50 pt-3 text-xs uppercase tracking-wider">
+        <div className="card-text mt-2 flex items-center justify-between gap-3 text-xs uppercase tracking-wider">
           <span className="max-w-[45%] truncate">{category}</span>
 
           <span className="flex min-w-0 items-center justify-end gap-2">

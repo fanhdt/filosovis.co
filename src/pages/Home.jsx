@@ -3,6 +3,7 @@ import SelectedWorks from "../components/sections/SelectedWorks";
 import ServicesSection from "../components/sections/Services";
 import Positioning from "../components/sections/Positioning";
 import Clients from "../components/sections/Clients";
+import FAQ from "../components/sections/FAQ";
 
 function Home() {
   return (
@@ -12,6 +13,7 @@ function Home() {
       <SelectedWorks />
       <Positioning />
       <Clients />
+      <FAQ />
     </div>
   );
 }

@@ -9,13 +9,13 @@ import useColumns from "../../hooks/useColumns";
 
 gsap.registerPlugin(useGSAP);
 
-// Limit 6 supaya dua baris penuh (2 x 3) di desktop
 const query = `*[_type == "project" && featured == true && defined(heroImage.asset)]
   | order(year desc, _createdAt asc)[0...6]{
     _id,
     title,
     "slug": slug.current,
     category,
+    "services": services[]->title,
     year,
     "client": client->name,
     "image": heroImage{asset, hotspot, crop, alt},
@@ -89,13 +89,33 @@ function SelectedWorks() {
 
         {data && data.length === 0 && <p>Belum ada karya yang ditampilkan.</p>}
 
-        {data && data.length > 0 && (
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-            {data.map((project, index) => (
-              <ProjectCard key={project._id} project={project} revealDelay={(index % columns) * STAGGER} />
-            ))}
-          </div>
-        )}
+        {data &&
+          data.length > 0 &&
+          (() => {
+            // Zigzag: kolom ganjil (ke-2, ke-4) turun satu langkah, sisanya di atas.
+            // Kalau cuma 1 kolom (HP), tidak ada pergeseran.
+            const lift = columns > 1 ? 1 : 0;
+
+            return (
+              <div
+                className="grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 [--sw-step:3rem] md:[--sw-step:5rem]"
+                style={{
+                  rowGap: `calc(2rem + ${lift} * var(--sw-step))`,
+                  paddingBottom: `calc(${lift} * var(--sw-step))`,
+                }}
+              >
+                {data.map((project, index) => {
+                  const n = index % columns;
+                  const down = n % 2; // 0 = atas, 1 = turun
+                  return (
+                    <div key={project._id} style={{ transform: `translateY(calc(var(--sw-step) * ${down}))` }}>
+                      <ProjectCard project={project} revealDelay={n * STAGGER} />
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()}
       </div>
     </section>
   );

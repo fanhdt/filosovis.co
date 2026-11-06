@@ -199,7 +199,7 @@ function ProjectDetail() {
 
       {gallery?.length > 0 && (
         <section className="px-6 pb-24" aria-label="Galeri project">
-          <div className="grid grid-flow-dense items-start gap-6 md:grid-cols-2 lg:grid-cols-[repeat(20,minmax(0,1fr))]">
+          <div className="grid grid-flow-dense items-start gap-6 md:grid-cols-2 lg:grid-cols-20">
             {gallery.map((image, index) => {
               const ratio = ratios[image.aspectRatio];
               const isReels = image.isVideo && image.videoUrl;

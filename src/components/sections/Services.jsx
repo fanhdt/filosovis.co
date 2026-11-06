@@ -7,7 +7,8 @@ import useSanityQuery from "../../hooks/useSanityQuery";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
-// imageUrl: URL gambar dari field `image` di schema service (ganti nama field kalau berbeda)
+const VISIBLE_COUNT = 4;
+
 const query = `*[_type == "service"] | order(order asc){
   _id,
   title,
@@ -15,18 +16,18 @@ const query = `*[_type == "service"] | order(order asc){
   "imageUrl": image.asset->url
 }`;
 
-// Parameter CDN Sanity supaya gambar preview ringan
 const previewSrc = (url) => `${url}?w=640&h=480&fit=crop&auto=format&q=75`;
 
 function Services() {
   const { data, error, loading } = useSanityQuery(query);
-  const [active, setActive] = useState(-1); // index layanan yang sedang di-hover
+  const visible = data?.slice(0, VISIBLE_COUNT) ?? [];
+
+  const [active, setActive] = useState(-1);
   const listWrap = useRef(null);
   const previewRef = useRef(null);
   const moveX = useRef(null);
   const moveY = useRef(null);
 
-  // Reveal: tiap layanan jatuh dari atas (tertahan garis barisnya) saat barisnya masuk layar
   useGSAP(
     () => {
       const wrap = listWrap.current;
@@ -108,7 +109,7 @@ function Services() {
     <section className="px-6 py-24 text-primary" aria-labelledby="services-title">
       <div className="flex items-end justify-between gap-6">
         <h2 id="services-title" className="font-display text-[clamp(2.4rem,7vw,6rem)] leading-none">
-          Bisa bantu apa?
+          Layanan Kami
         </h2>
         <Link to="/services" className="shrink-0 underline underline-offset-4">
           Semua layanan →
@@ -118,7 +119,7 @@ function Services() {
       <div ref={listWrap} className="mt-12" aria-busy={loading}>
         {loading && (
           <div className="space-y-px">
-            {[0, 1, 2, 3, 4, 5].map((i) => (
+            {[0, 1, 2, 3].map((i) => (
               <div key={i} className="h-24 bg-foreground/10" />
             ))}
           </div>
@@ -129,31 +130,32 @@ function Services() {
         {data && data.length === 0 && <p>Belum ada layanan yang ditampilkan.</p>}
 
         {data && data.length > 0 && (
-          <ol className="border-t border-primary">
-            {data.map((service, index) => (
-              <li
-                key={service._id}
-                data-service-row
-                onPointerEnter={(event) => onEnter(event, index)}
-                onPointerMove={onMove}
-                onPointerLeave={onLeave}
-                className="group grid gap-4 overflow-hidden border-b border-primary py-8 md:grid-cols-12 md:items-baseline"
-              >
-                <span className="text-sm md:col-span-1">{String(index + 1).padStart(2, "0")}</span>
-                {/* Hover: judul bergeser ke kanan dan berganti ke warna secondary */}
-                <h3 className="font-display text-4xl will-change-transform transition-[translate,color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-4 group-hover:text-secondary md:col-span-6 md:text-6xl md:group-hover:translate-x-10">
-                  {service.title}
-                </h3>
-                {service.shortDescription && <p className="max-w-md md:col-span-5">{service.shortDescription}</p>}
-              </li>
-            ))}
-          </ol>
+          <>
+            <ol className="border-t border-primary">
+              {visible.map((service, index) => (
+                <li
+                  key={service._id}
+                  data-service-row
+                  onPointerEnter={(event) => onEnter(event, index)}
+                  onPointerMove={onMove}
+                  onPointerLeave={onLeave}
+                  className="group grid gap-4 overflow-hidden border-b border-primary py-8 md:grid-cols-12 md:items-baseline"
+                >
+                  <span className="font-display text-3xl leading-none md:col-span-2 md:text-5xl">{String(index + 1).padStart(2, "0")}.</span>
+                  <h3 className="font-display text-4xl will-change-transform transition-[translate,color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-4 group-hover:text-secondary md:col-span-5 md:text-6xl md:group-hover:translate-x-10">
+                    {service.title}
+                  </h3>
+                  {service.shortDescription && <p className="max-w-md md:col-span-5">{service.shortDescription}</p>}
+                </li>
+              ))}
+            </ol>
+          </>
         )}
       </div>
 
       {/* Preview foto layanan: mengikuti kursor, hanya dekoratif */}
       <div ref={previewRef} aria-hidden="true" className="pointer-events-none fixed left-0 top-0 z-40 aspect-4/3 w-[clamp(14rem,22vw,22rem)] overflow-hidden bg-primary/10 shadow-2xl">
-        {data?.map((service, index) =>
+        {visible.map((service, index) =>
           service.imageUrl ? (
             <img
               key={service._id}

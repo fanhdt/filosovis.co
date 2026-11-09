@@ -536,7 +536,7 @@ function Hero() {
         </h2>
 
         <div className="hero-footer mt-16 flex flex-col gap-8 motion-safe:pointer-events-auto md:flex-row md:items-end md:justify-between">
-          <p className="max-w-md text-lg">Tim Filosovis terdiri dari berbagai divisi dan siap bantu kamu kapanpun :3</p>
+          <p className="max-w-md text-lg">Tim Filosovis terdiri dari berbagai divisi dan siap bantu kamu kapanpun</p>
           <Link to="/works" className="inline-block self-start border border-background px-6 py-3 transition-colors hover:bg-background hover:text-primary focus-visible:outline-background md:self-auto">
             Lihat karya →
           </Link>

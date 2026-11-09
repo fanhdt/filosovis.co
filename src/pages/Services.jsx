@@ -111,7 +111,6 @@ function Services() {
 
               <RevealLine />
               <WorkFlow />
-              <RevealLine className="mt-12" />
             </>
           )}
         </div>

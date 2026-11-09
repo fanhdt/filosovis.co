@@ -508,7 +508,7 @@ function About() {
             <TapeRow tags={idTags} />
           </div>
 
-          <div className="tape-wrap relative -mx-[5%] -mt-4 w-[110%] rotate-1 border-y border-primary/30 py-3 text-secondary md:-mt-6 md:py-4">
+          <div className="tape-wrap relative -mx-[5%] -mt-4 w-[110%] rotate-1 py-3 text-secondary md:-mt-6 md:py-4">
             <TapeRow tags={[...idTags].reverse()} outline />
           </div>
         </section>

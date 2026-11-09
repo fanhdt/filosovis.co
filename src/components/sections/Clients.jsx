@@ -97,9 +97,9 @@ function Clients() {
 
   return (
     <section ref={root} className="bg-white px-6 py-24" aria-labelledby="clients-title">
-      <h2 id="clients-title" className="cl-heading font-display text-[clamp(2.5rem,8vw,7rem)] leading-none text-primary">
+      <h2 id="clients-title" className="cl-heading font-display text-center text-[clamp(2rem,5vw,5rem)] leading-none text-primary">
         <span className="block overflow-hidden pb-[0.12em] mb-[-0.12em]">
-          <span className="cl-title block text-primary">Udah kerja bareng</span>
+          <span className="cl-title block text-primary">Dipercaya Lintas Industri</span>
         </span>
       </h2>
 

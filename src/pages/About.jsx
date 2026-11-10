@@ -471,7 +471,7 @@ function About() {
                   <span className="sr-only">{idTitleLines.join(" ")}</span>
                   <span aria-hidden="true">
                     {idTitleLines.map((line, i) => (
-                      <span key={i} className={`block ${i === 0 ? "font-semibold" : "font-light"}`}>
+                      <span key={i} className="font-light">
                         <MaskText delay={i * 0.12}>{line}</MaskText>
                       </span>
                     ))}

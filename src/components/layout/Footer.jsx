@@ -138,7 +138,7 @@ function Footer() {
 
             {phone && <p className="mt-1 text-sm">{phone}</p>}
 
-            {address && <address className="mt-1 whitespace-pre-line text-sm not-italic">{address}</address>}
+            {address && <address className="mt-1 whitespace-pre-line text-sm not-italic w-1/2">{address}</address>}
 
             {error && <p role="alert">Kontak belum bisa dimuat. Coba refresh halaman.</p>}
           </div>

@@ -9,7 +9,7 @@ import useColumns from "../../hooks/useColumns";
 
 gsap.registerPlugin(useGSAP);
 
-const query = `*[_type == "project" && featured == true && defined(heroImage.asset)]
+const query = `*[_type == "project" && featured == true && defined(thumbnail.asset)]
   | order(year desc, _createdAt asc)[0...6]{
     _id,
     title,
@@ -18,7 +18,7 @@ const query = `*[_type == "project" && featured == true && defined(heroImage.ass
     "services": services[]->title,
     year,
     "client": client->name,
-    "image": heroImage{asset, hotspot, crop, alt},
+    "image": thumbnail{asset, hotspot, crop, alt},
     "gallery": gallery[defined(asset)][0...4]{asset, hotspot, crop, alt}
   }`;
 

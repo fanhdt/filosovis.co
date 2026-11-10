@@ -20,7 +20,6 @@ const query = `*[_type == "about"][0]{
   identity{
     title,
     intro,
-    introHighlight,
     storyLabel,
     story,
     hashtags,
@@ -30,7 +29,11 @@ const query = `*[_type == "about"][0]{
 }`;
 
 const AGENCY = "Ruang Filo";
-const DEFAULT_HASHTAGS = ["#bantuUMKMnaikkelas", "#simbiosisMUTUALAN"];
+
+// Apit teks dengan **dua bintang** untuk menebalkannya
+const DEFAULT_HASHTAGS = ["#bantu**UMKM**naikkelas", "#simbiosis**MUTUALAN**"];
+
+const DEFAULT_INTRO = `Kisah dimulai dari **Tahun 2022**, Filosovis tumbuh sebagai perusahaan yang tidak hanya fokus pada bisnis kreatif yang dijalankan, tetapi juga mengupayakan dampak positif bagi ekosistem dan industri melalui program **“Bantu UMKM Naik Kelas”** dan **“Simbiosis Mutualan”**.`;
 
 const WHY_LABEL = "Why We Go";
 const WHY_STORY =
@@ -60,17 +63,24 @@ function doodleUrl(photo, width) {
   return urlFor(photo).width(width).format("webp").url();
 }
 
-function withHighlight(text, highlight) {
-  if (!highlight || !text.includes(highlight)) return text;
-  const [before, ...rest] = text.split(highlight);
-  return (
-    <>
-      {before}
-      <strong className="font-semibold">{highlight}</strong>
-      {rest.join(highlight)}
-    </>
-  );
+// Ubah **teks** menjadi bold, sisanya mewarisi weight dari induk
+function Bold({ text }) {
+  return text
+    .split(/(\*\*[^*]+\*\*)/g)
+    .filter(Boolean)
+    .map((part, i) =>
+      part.startsWith("**") && part.endsWith("**") ? (
+        <strong key={i} className="font-bold">
+          {part.slice(2, -2)}
+        </strong>
+      ) : (
+        part
+      ),
+    );
 }
+
+// Buang penanda ** untuk teks screen reader
+const stripBold = (text) => text.replace(/\*\*/g, "");
 
 function TapeRow({ tags, outline = false }) {
   const half = Array.from({ length: 3 }, () => tags).flat();
@@ -80,7 +90,9 @@ function TapeRow({ tags, outline = false }) {
         <div key={copy} className="flex shrink-0 items-center">
           {half.map((tag, i) => (
             <span key={`${copy}-${i}`} className="flex shrink-0 items-center pr-8 md:pr-14">
-              <span className={`font-display text-[clamp(1.5rem,4vw,3.5rem)] leading-none ${outline ? "text-transparent [-webkit-text-stroke:1px_currentColor]" : "font-semibold"}`}>{tag}</span>
+              <span className={`font-display text-[clamp(1.5rem,4vw,3.5rem)] leading-none ${outline ? "text-transparent [-webkit-text-stroke:1px_currentColor]" : ""}`}>
+                <Bold text={tag} />
+              </span>
             </span>
           ))}
         </div>
@@ -381,8 +393,7 @@ function About() {
     .filter(Boolean);
   const idPhoto = identity?.photo?.asset ? identity.photo : null;
   const idDoodle = identity?.doodle?.asset ? identity.doodle : null;
-  const idIntro = identity?.intro || `Kisah dimulai dari Tahun 2022. ${AGENCY} tumbuh sebagai perusahaan yang tidak hanya fokus pada bisnis kreatif yang dijalankan, tetapi juga mengupayakan dampak positif bagi ekosistem dan industri.`;
-  const idHighlight = identity?.introHighlight ?? (identity?.intro ? "" : "Tahun 2022");
+  const idIntro = identity?.intro || DEFAULT_INTRO;
   const idLabel = identity?.storyLabel || WHY_LABEL;
   const idStory = identity?.story || WHY_STORY;
   const idWords = idStory.split(/\s+/).filter(Boolean);
@@ -392,7 +403,7 @@ function About() {
     <>
       <title>{`${titleFlat} | Ruang Filo`}</title>
 
-      <div ref={root} className={`${WHITE_GRADIENT} text-primary mt-12 overflow-x-clip`}>
+      <div ref={root} className={`${WHITE_GRADIENT} text-primary mt-0 overflow-x-clip`}>
         {/* Hero: judul raksasa + foto yang lewat saat scroll */}
         <section ref={hero} aria-label="Galeri tim" className="relative">
           <div className="hero-title relative z-10 flex flex-col items-center justify-center px-6 py-16 text-center md:py-24">
@@ -479,7 +490,7 @@ function About() {
                 </h2>
 
                 <p data-reveal="fade" data-delay="0.3" className="mt-10 max-w-2xl text-lg leading-relaxed md:text-xl lg:text-2xl">
-                  {withHighlight(idIntro, idHighlight)}
+                  <Bold text={idIntro} />
                 </p>
               </div>
             </div>
@@ -502,7 +513,7 @@ function About() {
 
         {/* Hashtag */}
         <section aria-label="Hashtag kami" className="tape-zone relative overflow-hidden py-12 md:py-20">
-          <p className="sr-only">{idTags.join(", ")}</p>
+          <p className="sr-only">{idTags.map(stripBold).join(", ")}</p>
 
           <div className="tape-wrap relative z-10 mx-[-5%] w-[110%] -rotate-2 bg-primary py-3 text-white md:py-4">
             <TapeRow tags={idTags} />

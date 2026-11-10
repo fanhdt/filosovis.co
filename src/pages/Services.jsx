@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import useSanityQuery from "../hooks/useSanityQuery";
 import useReveal from "../hooks/useReveal";
 import MaskText from "../components/ui/MaskText";
@@ -16,15 +16,8 @@ function Services() {
   const headRef = useRef(null);
   const listRef = useRef(null);
 
-  // Menyimpan banyak id yang terbuka sekaligus (multi-open)
-  const [openIds, setOpenIds] = useState([]);
-
   useReveal(headRef);
   useReveal(listRef, [data]);
-
-  const toggle = (id) => {
-    setOpenIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
-  };
 
   return (
     <>
@@ -57,52 +50,31 @@ function Services() {
           {data && data.length > 0 && (
             <>
               <ol>
-                {data.map((service, index) => {
-                  const isOpen = openIds.includes(service._id);
-                  const panelId = `service-panel-${service._id}`;
-                  const buttonId = `service-button-${service._id}`;
-                  const hasContent = Boolean(service.shortDescription);
+                {data.map((service, index) => (
+                  <li key={service._id} className="group relative">
+                    <RevealLine className="absolute inset-x-0 top-0" />
 
-                  return (
-                    <li key={service._id} className="group relative">
-                      <RevealLine className="absolute inset-x-0 top-0" />
+                    <div className="flex flex-col gap-6 py-10 md:grid md:grid-cols-[minmax(0,1fr)_24rem] md:items-start md:gap-x-10 md:py-12 lg:grid-cols-[minmax(0,1fr)_28rem]">
+                      {/* Kiri: nomor + judul */}
+                      <h2 className="flex items-start gap-6 md:gap-8">
+                        <span data-reveal="fade" className="w-8 shrink-0 pt-2 text-sm md:w-12 md:translate-x-4 md:pt-4 lg:translate-x-6">
+                          {String(index + 1).padStart(2, "0")}
+                        </span>
 
-                      <h2>
-                        <button type="button" id={buttonId} aria-expanded={isOpen} aria-controls={panelId} onClick={() => hasContent && toggle(service._id)} className="flex w-full items-center gap-6 py-10 text-left md:gap-8 md:py-12">
-                          <span data-reveal="fade" className="w-8 shrink-0 text-sm md:w-12">
-                            {String(index + 1).padStart(2, "0")}
-                          </span>
-
-                          <span className="flex-1 font-display text-3xl transition-colors duration-500 group-hover:text-black md:text-6xl">
-                            <MaskText>{service.title}</MaskText>
-                          </span>
-
-                          {hasContent && (
-                            <span aria-hidden="true" className={`relative block h-6 w-6 shrink-0 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] md:h-8 md:w-8 ${isOpen ? "rotate-45" : "rotate-0"}`}>
-                              <span className="absolute left-0 top-1/2 h-px w-full -translate-y-1/2 bg-current" />
-                              <span className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-current" />
-                            </span>
-                          )}
-                        </button>
+                        <span className="font-display text-3xl transition-colors duration-500 group-hover:text-black md:text-6xl">
+                          <MaskText>{service.title}</MaskText>
+                        </span>
                       </h2>
 
-                      {hasContent && (
-                        <div
-                          id={panelId}
-                          role="region"
-                          aria-labelledby={buttonId}
-                          className={`grid transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
-                        >
-                          <div className="overflow-hidden">
-                            <div className={`grid gap-6 pb-12 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] md:grid-cols-12 ${isOpen ? "translate-y-0" : "-translate-y-4"}`}>
-                              <p className="text-xl md:col-span-10 md:col-start-2 lg:col-span-7 lg:col-start-2">{service.shortDescription}</p>
-                            </div>
-                          </div>
-                        </div>
+                      {/* Kanan: sejajar dengan paragraf intro di atas */}
+                      {service.shortDescription && (
+                        <p data-reveal="fade" data-delay="0.1" className="pl-14 text-lg md:pl-0 md:pt-3">
+                          {service.shortDescription}
+                        </p>
                       )}
-                    </li>
-                  );
-                })}
+                    </div>
+                  </li>
+                ))}
               </ol>
 
               <RevealLine />

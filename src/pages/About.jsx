@@ -434,14 +434,14 @@ function About() {
 
         {/* Kenalan Dulu Yuk */}
         <section className="relative px-6 pb-12 pt-24 md:px-12 md:pb-16 md:pt-40 lg:px-20" aria-labelledby="identity-title">
-          <div className="relative mx-auto max-w-[1400px]">
+          <div className="relative mx-auto max-w-350">
             {idDoodle ? (
               <img src={doodleUrl(idDoodle, 1000)} alt="" aria-hidden="true" loading="lazy" decoding="async" className="id-deco pointer-events-none absolute -top-8 right-0 hidden w-[45%] max-w-2xl opacity-70 md:block" />
             ) : (
               <div aria-hidden="true" className="id-deco pointer-events-none absolute right-0 top-0 hidden h-full w-[40%] md:block">
-                <div className="absolute -right-24 top-1/2 size-[34rem] -translate-y-1/2 rounded-full border border-primary/15" />
-                <div className="absolute -right-4 top-1/2 size-[22rem] -translate-y-1/2 rounded-full border border-primary/20" />
-                <div className="absolute right-16 top-1/2 size-[10rem] -translate-y-1/2 rounded-full bg-primary/5" />
+                <div className="absolute -right-24 top-1/2 size-136 -translate-y-1/2 rounded-full border border-primary/15" />
+                <div className="absolute -right-4 top-1/2 size-88 -translate-y-1/2 rounded-full border border-primary/20" />
+                <div className="absolute right-16 top-1/2 size-40 -translate-y-1/2 rounded-full bg-primary/5" />
               </div>
             )}
 
@@ -504,11 +504,11 @@ function About() {
         <section aria-label="Hashtag kami" className="tape-zone relative overflow-hidden py-12 md:py-20">
           <p className="sr-only">{idTags.join(", ")}</p>
 
-          <div className="tape-wrap relative z-10 -mx-[5%] w-[110%] -rotate-2 bg-primary py-3 text-white md:py-4">
+          <div className="tape-wrap relative z-10 mx-[-5%] w-[110%] -rotate-2 bg-primary py-3 text-white md:py-4">
             <TapeRow tags={idTags} />
           </div>
 
-          <div className="tape-wrap relative -mx-[5%] -mt-4 w-[110%] rotate-1 py-3 text-secondary md:-mt-6 md:py-4">
+          <div className="tape-wrap relative mx-[-5%] -mt-4 w-[110%] rotate-1 py-3 text-secondary md:-mt-6 md:py-4">
             <TapeRow tags={[...idTags].reverse()} outline />
           </div>
         </section>

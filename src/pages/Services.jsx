@@ -1,8 +1,6 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import useSanityQuery from "../hooks/useSanityQuery";
 import useReveal from "../hooks/useReveal";
-import { urlFor } from "../lib/image";
-import RichText from "../components/ui/RichText";
 import MaskText from "../components/ui/MaskText";
 import RevealLine from "../components/ui/RevealLine";
 import WorkFlow from "../components/sections/WorkFlow";
@@ -10,28 +8,23 @@ import WorkFlow from "../components/sections/WorkFlow";
 const query = `*[_type == "service"] | order(order asc){
   _id,
   title,
-  shortDescription,
-  description,
-  "image": image{asset, hotspot, crop, alt}
+  shortDescription
 }`;
-
-function imageUrl(image, width) {
-  return urlFor(image)
-    .width(width)
-    .height(Math.round(width * 0.75))
-    .fit("crop")
-    .format("webp")
-    .quality(80)
-    .url();
-}
 
 function Services() {
   const { data, error, loading } = useSanityQuery(query);
   const headRef = useRef(null);
   const listRef = useRef(null);
 
+  // Menyimpan banyak id yang terbuka sekaligus (multi-open)
+  const [openIds, setOpenIds] = useState([]);
+
   useReveal(headRef);
   useReveal(listRef, [data]);
+
+  const toggle = (id) => {
+    setOpenIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
+  };
 
   return (
     <>
@@ -52,7 +45,7 @@ function Services() {
           {loading && (
             <div className="space-y-px">
               {[0, 1, 2].map((i) => (
-                <div key={i} className="h-48 bg-foreground/10" />
+                <div key={i} className="h-28 bg-foreground/10" />
               ))}
             </div>
           )}
@@ -64,49 +57,52 @@ function Services() {
           {data && data.length > 0 && (
             <>
               <ol>
-                {data.map((service, index) => (
-                  <li key={service._id} className="group relative grid gap-8 py-12 md:grid-cols-12">
-                    <RevealLine className="absolute inset-x-0 top-0" />
+                {data.map((service, index) => {
+                  const isOpen = openIds.includes(service._id);
+                  const panelId = `service-panel-${service._id}`;
+                  const buttonId = `service-button-${service._id}`;
+                  const hasContent = Boolean(service.shortDescription);
 
-                    <span data-reveal="fade" className="text-sm md:col-span-1">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
+                  return (
+                    <li key={service._id} className="group relative">
+                      <RevealLine className="absolute inset-x-0 top-0" />
 
-                    <div className="md:col-span-6">
-                      <h2 className="font-display text-4xl transition-colors duration-500 group-hover:text-black md:text-6xl">
-                        <MaskText>{service.title}</MaskText>
+                      <h2>
+                        <button type="button" id={buttonId} aria-expanded={isOpen} aria-controls={panelId} onClick={() => hasContent && toggle(service._id)} className="flex w-full items-center gap-6 py-10 text-left md:gap-8 md:py-12">
+                          <span data-reveal="fade" className="w-8 shrink-0 text-sm md:w-12">
+                            {String(index + 1).padStart(2, "0")}
+                          </span>
+
+                          <span className="flex-1 font-display text-3xl transition-colors duration-500 group-hover:text-black md:text-6xl">
+                            <MaskText>{service.title}</MaskText>
+                          </span>
+
+                          {hasContent && (
+                            <span aria-hidden="true" className={`relative block h-6 w-6 shrink-0 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] md:h-8 md:w-8 ${isOpen ? "rotate-45" : "rotate-0"}`}>
+                              <span className="absolute left-0 top-1/2 h-px w-full -translate-y-1/2 bg-current" />
+                              <span className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-current" />
+                            </span>
+                          )}
+                        </button>
                       </h2>
 
-                      {service.shortDescription && (
-                        <p data-reveal="fade" data-delay="0.15" className="mt-6 text-xl">
-                          {service.shortDescription}
-                        </p>
-                      )}
-
-                      {service.description?.length > 0 && (
-                        <div data-reveal="fade" data-delay="0.25" className="mt-6">
-                          <RichText value={service.description} />
+                      {hasContent && (
+                        <div
+                          id={panelId}
+                          role="region"
+                          aria-labelledby={buttonId}
+                          className={`grid transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
+                        >
+                          <div className="overflow-hidden">
+                            <div className={`grid gap-6 pb-12 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] md:grid-cols-12 ${isOpen ? "translate-y-0" : "-translate-y-4"}`}>
+                              <p className="text-xl md:col-span-10 md:col-start-2 lg:col-span-7 lg:col-start-2">{service.shortDescription}</p>
+                            </div>
+                          </div>
                         </div>
                       )}
-                    </div>
-
-                    {service.image?.asset && (
-                      <div data-reveal="clip" data-delay="0.1" className="overflow-hidden md:col-span-5">
-                        <img
-                          src={imageUrl(service.image, 800)}
-                          srcSet={`${imageUrl(service.image, 480)} 480w, ${imageUrl(service.image, 800)} 800w, ${imageUrl(service.image, 1200)} 1200w`}
-                          sizes="(min-width: 768px) 40vw, 100vw"
-                          width={800}
-                          height={600}
-                          alt={service.image.alt || ""}
-                          loading="lazy"
-                          decoding="async"
-                          className="aspect-4/3 w-full bg-foreground/10 object-cover"
-                        />
-                      </div>
-                    )}
-                  </li>
-                ))}
+                    </li>
+                  );
+                })}
               </ol>
 
               <RevealLine />

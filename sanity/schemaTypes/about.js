@@ -95,6 +95,8 @@ export default defineType({
           title: 'Teks pengantar',
           type: 'text',
           rows: 4,
+          description:
+            'Apit bagian yang mau ditebalkan dengan **dua bintang**. Contoh: Kisah dimulai dari **Tahun 2022**.',
         }),
         defineField({
           name: 'introHighlight',
@@ -119,6 +121,8 @@ export default defineType({
           title: 'Hashtag',
           type: 'array',
           of: [{type: 'string'}],
+          description:
+            'Apit bagian yang mau ditebalkan dengan **dua bintang**. Contoh: #bantu**UMKM**naikkelas',
         }),
       ],
     }),

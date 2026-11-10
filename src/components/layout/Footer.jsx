@@ -20,8 +20,8 @@ const query = `*[_type == "siteSettings"][0]{
 // Ganti href dengan akun sosial media yang asli
 const socialLinks = [
   { label: "Instagram", href: "https://instagram.com/" },
-  { label: "LinkedIn", href: "https://linkedin.com/" },
-  { label: "Behance", href: "https://behance.net/" },
+  { label: "Email", href: "mailto:filosovis.co@gmail.com" },
+  { label: "WhatsApp", href: "https://wa.me/6289519870168" },
 ];
 
 // Ubah nomor dari Sanity ke format wa.me: hanya angka, awalan 0 diganti 62
@@ -34,7 +34,7 @@ function Footer() {
   const { data, error } = useSanityQuery(query);
   const root = useRef(null);
 
-  const agencyName = data?.agencyName || "Ruang Filo";
+  const agencyName = data?.agencyName || "Filosovis";
   const tagline = data?.tagline;
   const email = data?.email;
   const phone = data?.phone;
@@ -80,7 +80,7 @@ function Footer() {
     <footer ref={root} data-nav-theme="primary" className={`relative isolate overflow-hidden ${BLUE_GRADIENT} px-6 pb-6 pt-16 text-background`} aria-labelledby="footer-title">
       <h2 id="footer-title" className="font-display text-[clamp(2rem,8vw,7rem)] leading-[0.9]">
         <span className="block overflow-hidden pb-[0.1em] mb-[-0.1em]">
-          <span className="ft-word block">Yuk, ngobrol dulu.</span>
+          <span className="ft-word block">Ngobrol Aja Dulu.</span>
         </span>
       </h2>
 
@@ -127,7 +127,7 @@ function Footer() {
         </nav>
 
         <div className="ft-fade md:col-span-5 md:col-start-8">
-          <p className="text-sm opacity-80 ">Kontak :</p>
+          <p className="text-sm opacity-90 ">Alamat :</p>
 
           <div className="ft-fade md:col-span-5 md:col-start-8 text-sm">
             {email && (
@@ -148,10 +148,10 @@ function Footer() {
       {/* Bawah: latar sudah terang, teks memakai primary */}
       <div className="ft-fade mt-12 flex flex-col gap-3 border-t border-white/40 pt-4 text-sm text-white sm:flex-row sm:items-center sm:justify-between">
         <p>
-          © {new Date().getFullYear()} {agencyName}. Semua hak dilindungi.
+          © {new Date().getFullYear()} {agencyName}. All Rights Reserved.
         </p>
         <button type="button" onClick={() => window.scrollTo({ top: 0 })} className="self-start hover:underline focus-visible:outline-primary sm:self-auto">
-          Kembali ke atas ↑
+          Lompat ↑
         </button>
       </div>
     </footer>

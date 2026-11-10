@@ -52,7 +52,7 @@ export default defineType({
       rows: 3,
       description: 'Ringkasan singkat, tampil di kartu project.',
       validation: (rule) => rule.max(200),
-    }),
+    }), 
     defineField({
       name: 'description',
       title: 'Description',

@@ -15,10 +15,10 @@ const lines = ["Kami Adalah", "TIM Kreatif", "Bisnismu"];
 const statement = ["Bantu Kamu", "mulai dari", "strategi, eksekusi,", "sampai optimasi."];
 
 const words = [
-  { label: "Planning", angle: 270 },
-  { label: "Shooting", angle: 180 },
-  { label: "Editing", angle: 0 },
-  { label: "Posting", angle: 90 },
+  { label: "Editing", angle: 270 },
+  { label: "Posting", angle: 180 },
+  { label: "Shooting", angle: 0 },
+  { label: "Planing", angle: 90 },
 ];
 
 const ringDepths = [0.4, 0.95, 1.5, 2.05, 2.6, 3.15, 3.6, 4.1];
@@ -633,7 +633,11 @@ function Hero() {
           </div>
 
           <div className="sol-photo h-[32svh] overflow-hidden rounded-3xl md:h-[min(70svh,42rem)] motion-safe:[clip-path:inset(0_0_0_100%_round_1.5rem)]">
-            <img src={solusiPhoto} alt="Tim kreatif sedang berdiskusi" width={1000} height={1100} decoding="async" className="sol-img h-full w-full object-cover" />
+            {VIDEO_PATTERN.test(solusiPhoto) ? (
+              <video src={solusiPhoto} autoPlay muted loop playsInline preload="metadata" aria-label="Video Satu Pintu" className="sol-img h-full w-full object-cover" />
+            ) : (
+              <img src={solusiPhoto} alt="Tim kreatif sedang berdiskusi" width={1000} height={1100} decoding="async" className="sol-img h-full w-full object-cover" />
+            )}
           </div>
         </div>
       </div>

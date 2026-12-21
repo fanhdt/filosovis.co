@@ -67,7 +67,7 @@ export default defineType({
       initialValue: false,
     }),
     defineField({
-      name: 'thumbnail',
+      name: 'thumbnail',  
       title: 'Thumbnail',
       type: 'image',
       options: {hotspot: true},

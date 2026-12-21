@@ -6,7 +6,7 @@ import work5 from "../assets/hero/5.webp";
 import work6 from "../assets/hero/6.webp";
 import work7 from "../assets/hero/7.webp";
 import work8 from "../assets/hero/8.webp";
-import solusi from "../assets/hero/satupintu.gif";
+import solusi from "../assets/hero/Pintu-Kreatif.mp4";
 
 export const workPhotos = [
   { src: work1, z: 1.85, rate: 1.5 },

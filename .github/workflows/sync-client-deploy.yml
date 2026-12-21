@@ -63,11 +63,28 @@ jobs:
             exit 1
           fi
 
+          case "$CLIENT_REPO" in
+            https://github.com/*) CLIENT_REPO="${CLIENT_REPO#https://github.com/}" ;;
+            http://github.com/*) CLIENT_REPO="${CLIENT_REPO#http://github.com/}" ;;
+            git@github.com:*) CLIENT_REPO="${CLIENT_REPO#git@github.com:}" ;;
+          esac
+
+          CLIENT_REPO="${CLIENT_REPO%/}"
+          CLIENT_REPO="${CLIENT_REPO%.git}"
+
+          if [[ ! "$CLIENT_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+            echo "CLIENT_REPO must identify a GitHub repository as owner/repository or a GitHub URL."
+            exit 1
+          fi
+
           AUTH="$(printf 'x-access-token:%s' "$CLIENT_REPO_TOKEN" | base64 -w0)"
 
-          git -c http.extraheader="AUTHORIZATION: basic $AUTH" \
+          if ! git -c http.extraheader="AUTHORIZATION: basic $AUTH" \
             push "https://github.com/${CLIENT_REPO}.git" \
-            HEAD:refs/heads/main
+            HEAD:refs/heads/main; then
+            echo "Unable to push to ${CLIENT_REPO}; verify that it exists and CLIENT_REPO_TOKEN has write access."
+            exit 1
+          fi
 
       - name: Validate Vercel credentials
         env:

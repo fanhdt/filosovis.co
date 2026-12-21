@@ -59,14 +59,20 @@ jobs:
           set -euo pipefail
 
           if [ -z "$CLIENT_REPO" ] || [ -z "$CLIENT_REPO_TOKEN" ]; then
-            echo "Repository secrets are missing."
+            echo "::error::Repository secrets are missing."
+            exit 1
+          fi
+
+          if [ "$CLIENT_REPO" != "indra-bytes/filosovis.co" ]; then
+            echo "::error::Unexpected destination repository."
             exit 1
           fi
 
           AUTH="$(printf 'x-access-token:%s' "$CLIENT_REPO_TOKEN" | base64 -w0)"
 
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" \
-            push "https://github.com/${CLIENT_REPO}.git" \
+            push --force \
+            "https://github.com/${CLIENT_REPO}.git" \
             HEAD:refs/heads/main
 
       - name: Validate Vercel credentials
@@ -80,7 +86,7 @@ jobs:
           if [ -z "$VERCEL_TOKEN" ] || \
              [ -z "$VERCEL_ORG_ID" ] || \
              [ -z "$VERCEL_PROJECT_ID" ]; then
-            echo "Vercel secrets are missing."
+            echo "::error::Vercel secrets are missing."
             exit 1
           fi
 
@@ -115,3 +121,4 @@ jobs:
             --prebuilt \
             --prod \
             --token="$VERCEL_TOKEN"
+

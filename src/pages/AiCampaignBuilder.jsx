@@ -1224,7 +1224,7 @@ setQuoteAccepted(false);
               <LoaderCircle aria-hidden="true" className="size-10 animate-spin text-primary motion-reduce:animate-none" />
               <h2 className="mt-5 font-display text-2xl text-secondary">Strategi campaign sedang disusun</h2>
               <p className="mt-2 max-w-lg text-sm leading-relaxed text-secondary/65">
-                AI sedang mengolah brief Anda. Tahapan di bawah menunjukkan cakupan analisis, bukan progres real-time.
+                AI sedang mengolah brief Anda. Tahapan di bawah menunjukkan cakupan analisis, bukan progres real-time, mohon tunggu.
               </p>
             </div>
             <ul className="mx-auto mt-7 max-w-lg space-y-3">

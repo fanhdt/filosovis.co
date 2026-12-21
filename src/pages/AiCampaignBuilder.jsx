@@ -652,16 +652,40 @@ function AiCampaignBuilder() {
 
     setLoading(true);
     try {
-      const response = await fetch("/api/social-estimate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ channels: form.channels }),
-      });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "Estimasi Insight Social belum berhasil diperoleh.");
-      setQuote(payload.quote);
-      setQuoteToken(payload.quoteToken || "");
-      setQuoteAccepted(false);
+      
+const response = await fetch("/api/social-estimate", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ channels: form.channels }),
+});
+
+const responseText = await response.text();
+
+let payload;
+try {
+  payload = JSON.parse(responseText);
+} catch {
+  console.error("Invalid API response:", {
+    status: response.status,
+    contentType: response.headers.get("content-type"),
+    response: responseText.slice(0, 500),
+  });
+
+  throw new Error(
+    "Server mengembalikan respons yang bukan JSON. Periksa konfigurasi backend API."
+  );
+}
+
+if (!response.ok) {
+  throw new Error(
+    payload.error || "Estimasi Insight Social belum berhasil diperoleh."
+  );
+}
+
+setQuote(payload.quote);
+setQuoteToken(payload.quoteToken || "");
+setQuoteAccepted(false);
+
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Terjadi kesalahan saat memeriksa estimasi data sosial.");
     } finally {

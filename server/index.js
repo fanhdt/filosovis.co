@@ -1,4 +1,4 @@
-import { createServer } from "node:http";
+
 import { requestGeminiWithFallback } from "./gemini-client.js";
 import { parseGeminiJson } from "./gemini-response.js";
 import {
@@ -13,16 +13,20 @@ import {
   getCachedSocialResearch,
 } from "./research-cache.js";
 
-const PORT = Number(process.env.PORT || 8787);
 const MODEL = process.env.GEMINI_MODEL || "gemini-4-neon";
-const FALLBACK_MODEL = MODEL === "gemini-4-neon" ? "gemini-helium" : "gemini-4-neon";
+const FALLBACK_MODEL =
+  MODEL === "gemini-4-neon" ? "gemini-helium" : "gemini-4-neon";
 const API_KEY = process.env.GEMINI_API_KEY;
+
 const MAX_BODY_BYTES = 24 * 1024;
 const WINDOW_MS = 60 * 1000;
 const MAX_REQUESTS_PER_WINDOW = 5;
+
 const requestWindows = new Map();
+
 const SOCIAL_ANALYSIS_WINDOW_MS = 60 * 60 * 1000;
 const MAX_SOCIAL_ANALYSES_PER_WINDOW = 2;
+
 const socialAnalysisWindows = new Map();
 
 const serviceOptions = new Set([
@@ -34,7 +38,16 @@ const serviceOptions = new Set([
   "Website dan SEO",
   "Branding dan desain",
 ]);
-const channelOptions = ["Instagram", "TikTok", "Threads", "Facebook", "LinkedIn", "YouTube", "X/Twitter"];
+
+const channelOptions = [
+  "Instagram",
+  "TikTok",
+  "Threads",
+  "Facebook",
+  "LinkedIn",
+  "YouTube",
+  "X/Twitter",
+];
 
 function sendJson(response, status, value) {
   response.writeHead(status, {
@@ -42,6 +55,7 @@ function sendJson(response, status, value) {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
   });
+
   response.end(JSON.stringify(value));
 }
 
@@ -51,94 +65,248 @@ function readText(value, maxLength) {
 }
 
 async function readJson(request) {
+  if (request.body !== undefined) {
+    if (
+      typeof request.body === "string" ||
+      Buffer.isBuffer(request.body)
+    ) {
+      try {
+        return JSON.parse(request.body.toString());
+      } catch {
+        throw Object.assign(
+          new Error("Format permintaan tidak valid."),
+          { status: 400 },
+        );
+      }
+    }
+
+    if (
+      request.body &&
+      typeof request.body === "object"
+    ) {
+      return request.body;
+    }
+  }
+
   const chunks = [];
   let size = 0;
+
   for await (const chunk of request) {
     size += chunk.length;
+
     if (size > MAX_BODY_BYTES) {
-      const error = new Error("Ukuran data terlalu besar.");
-      error.status = 413;
-      throw error;
+      throw Object.assign(
+        new Error("Ukuran data terlalu besar."),
+        { status: 413 },
+      );
     }
+
     chunks.push(chunk);
   }
 
   try {
-    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    return JSON.parse(
+      Buffer.concat(chunks).toString("utf8"),
+    );
   } catch {
-    const error = new Error("Format permintaan tidak valid.");
-    error.status = 400;
-    throw error;
+    throw Object.assign(
+      new Error("Format permintaan tidak valid."),
+      { status: 400 },
+    );
   }
 }
 
 function validateInput(value) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw Object.assign(new Error("Data form tidak valid."), { status: 400 });
+  if (
+    !value ||
+    typeof value !== "object" ||
+    Array.isArray(value)
+  ) {
+    throw Object.assign(
+      new Error("Data form tidak valid."),
+      { status: 400 },
+    );
   }
 
   const brandName = readText(value.brandName, 120);
   const industry = readText(value.industry, 100);
   const website = readText(value.website, 300);
-  const businessDescription = readText(value.businessDescription, 1800);
-  const targetAudience = readText(value.targetAudience, 300);
+  const businessDescription = readText(
+    value.businessDescription,
+    1800,
+  );
+  const targetAudience = readText(
+    value.targetAudience,
+    300,
+  );
   const budget = readText(value.budget, 100);
   const goals = readText(value.goals, 300);
-  const services = Array.isArray(value.services) ? [...new Set(value.services.filter((item) => serviceOptions.has(item)))] : [];
+
+  const services = Array.isArray(value.services)
+    ? [
+        ...new Set(
+          value.services.filter((item) =>
+            serviceOptions.has(item),
+          ),
+        ),
+      ]
+    : [];
+
   const channels = Object.fromEntries(
-    channelOptions.map((channel) => [channel, readText(value.channels?.[channel], 160)]),
+    channelOptions.map((channel) => [
+      channel,
+      readText(value.channels?.[channel], 160),
+    ]),
   );
 
-  if (!brandName || !businessDescription || services.length === 0) {
-    throw Object.assign(new Error("Lengkapi nama brand, kebutuhan campaign, dan deskripsi bisnis."), { status: 400 });
-  }
-  if (!website && !Object.values(channels).some(Boolean)) {
-    throw Object.assign(new Error("Isi website atau minimal satu akun media sosial."), { status: 400 });
+  if (
+    !brandName ||
+    !businessDescription ||
+    services.length === 0
+  ) {
+    throw Object.assign(
+      new Error(
+        "Lengkapi nama brand, kebutuhan campaign, dan deskripsi bisnis.",
+      ),
+      { status: 400 },
+    );
   }
 
-  return { brandName, industry, website, channels, services, businessDescription, targetAudience, budget, goals };
+  if (
+    !website &&
+    !Object.values(channels).some(Boolean)
+  ) {
+    throw Object.assign(
+      new Error(
+        "Isi website atau minimal satu akun media sosial.",
+      ),
+      { status: 400 },
+    );
+  }
+
+  return {
+    brandName,
+    industry,
+    website,
+    channels,
+    services,
+    businessDescription,
+    targetAudience,
+    budget,
+    goals,
+  };
+}
+
+function getClientIp(request) {
+  const forwardedFor =
+    request.headers["cf-connecting-ip"] ||
+    request.headers["x-forwarded-for"];
+
+  return (
+    (Array.isArray(forwardedFor)
+      ? forwardedFor[0]
+      : forwardedFor?.split(",")[0]?.trim()) ||
+    request.socket?.remoteAddress ||
+    "unknown"
+  );
 }
 
 function enforceRateLimit(request) {
-  const forwardedFor = request.headers["cf-connecting-ip"] || request.headers["x-forwarded-for"];
-  const clientIp = (Array.isArray(forwardedFor) ? forwardedFor[0] : forwardedFor?.split(",")[0]) || request.socket.remoteAddress || "unknown";
+  const clientIp = getClientIp(request);
   const now = Date.now();
   const current = requestWindows.get(clientIp);
 
-  if (!current || now - current.startedAt >= WINDOW_MS) {
-    requestWindows.set(clientIp, { startedAt: now, count: 1 });
+  if (
+    !current ||
+    now - current.startedAt >= WINDOW_MS
+  ) {
+    requestWindows.set(clientIp, {
+      startedAt: now,
+      count: 1,
+    });
+
     return;
   }
+
   if (current.count >= MAX_REQUESTS_PER_WINDOW) {
-    throw Object.assign(new Error("Batas permintaan sementara tercapai. Coba lagi satu menit lagi."), { status: 429 });
+    throw Object.assign(
+      new Error(
+        "Batas permintaan sementara tercapai. Coba lagi satu menit lagi.",
+      ),
+      { status: 429 },
+    );
   }
+
   current.count += 1;
 }
 
 function enforceSocialAnalysisLimit(request) {
-  const forwardedFor = request.headers["cf-connecting-ip"] || request.headers["x-forwarded-for"];
-  const clientIp = (Array.isArray(forwardedFor) ? forwardedFor[0] : forwardedFor?.split(",")[0]) || request.socket.remoteAddress || "unknown";
+  const clientIp = getClientIp(request);
   const now = Date.now();
   const current = socialAnalysisWindows.get(clientIp);
 
-  if (!current || now - current.startedAt >= SOCIAL_ANALYSIS_WINDOW_MS) {
-    socialAnalysisWindows.set(clientIp, { startedAt: now, count: 1 });
+  if (
+    !current ||
+    now - current.startedAt >= SOCIAL_ANALYSIS_WINDOW_MS
+  ) {
+    socialAnalysisWindows.set(clientIp, {
+      startedAt: now,
+      count: 1,
+    });
+
     return;
   }
-  if (current.count >= MAX_SOCIAL_ANALYSES_PER_WINDOW) {
-    throw Object.assign(new Error("Batas analisis data sosial untuk sementara tercapai. Coba lagi satu jam lagi."), { status: 429 });
+
+  if (
+    current.count >= MAX_SOCIAL_ANALYSES_PER_WINDOW
+  ) {
+    throw Object.assign(
+      new Error(
+        "Batas analisis data sosial untuk sementara tercapai. Coba lagi satu jam lagi.",
+      ),
+      { status: 429 },
+    );
   }
+
   current.count += 1;
 }
 
 const agencyPackages = [
-  { name: "Branding Brandmu", description: "Membantu brand menemukan identitas, cocok untuk brand yang baru mulai dibangun." },
-  { name: "Urusin Medsos", description: "Strategi, pembuatan konten, dan posting media sosial." },
-  { name: "Kontenin Aja", description: "Produksi konten video beserta script dan visual yang disesuaikan dengan kebutuhan brand." },
-  { name: "Foto Foto", description: "Fotografi profesional untuk meningkatkan nilai jual produk atau mengabadikan momen." },
-  { name: "Kita Desainin", description: "Identitas visual untuk kebutuhan media digital dan cetak." },
-  { name: "Bantu Live", description: "Live rutin di media sosial atau ecommerce, termasuk host." },
-  { name: "Bikin Web", description: "Pembuatan website, budget transparan, dan dukungan setelah website live." },
+  {
+    name: "Branding Brandmu",
+    description:
+      "Membantu brand menemukan identitas, cocok untuk brand yang baru mulai dibangun.",
+  },
+  {
+    name: "Urusin Medsos",
+    description:
+      "Strategi, pembuatan konten, dan posting media sosial.",
+  },
+  {
+    name: "Kontenin Aja",
+    description:
+      "Produksi konten video beserta script dan visual yang disesuaikan dengan kebutuhan brand.",
+  },
+  {
+    name: "Foto Foto",
+    description:
+      "Fotografi profesional untuk meningkatkan nilai jual produk atau mengabadikan momen.",
+  },
+  {
+    name: "Kita Desainin",
+    description:
+      "Identitas visual untuk kebutuhan media digital dan cetak.",
+  },
+  {
+    name: "Bantu Live",
+    description:
+      "Live rutin di media sosial atau ecommerce, termasuk host.",
+  },
+  {
+    name: "Bikin Web",
+    description:
+      "Pembuatan website, budget transparan, dan dukungan setelah website live.",
+  },
 ];
 
 const systemInstruction = `Anda adalah tim strategi campaign untuk brand di Indonesia, dengan empat sudut pandang: Digital Marketing Strategist, Social Media Specialist, Content Director, dan Design Director.
@@ -278,272 +446,737 @@ Balas hanya dengan JSON valid, tanpa Markdown atau penjelasan di luar JSON. Guna
 }`;
 
 function requireText(value, key, maxLength = 1000) {
-  if (typeof value !== "string" || !value.trim() || value.length > maxLength) {
-    throw new Error(`Respons AI tidak memiliki bagian "${key}" yang valid.`);
+  if (
+    typeof value !== "string" ||
+    !value.trim() ||
+    value.length > maxLength
+  ) {
+    throw new Error(
+      `Respons AI tidak memiliki bagian "${key}" yang valid.`,
+    );
   }
+
   return value.trim();
 }
 
 function requireTextArray(value, key, maxItems = 8) {
-  if (!Array.isArray(value) || value.length === 0 || value.length > maxItems) {
-    throw new Error(`Respons AI tidak memiliki daftar "${key}" yang valid.`);
+  if (
+    !Array.isArray(value) ||
+    value.length === 0 ||
+    value.length > maxItems
+  ) {
+    throw new Error(
+      `Respons AI tidak memiliki daftar "${key}" yang valid.`,
+    );
   }
-  return value.map((item) => requireText(item, key, 700));
+
+  return value.map((item) =>
+    requireText(item, key, 700),
+  );
 }
 
-function requireObjectArray(value, key, fields, maxItems = 8) {
-  if (!Array.isArray(value) || value.length === 0 || value.length > maxItems) {
-    throw new Error(`Respons AI tidak memiliki daftar "${key}" yang valid.`);
+function requireObjectArray(
+  value,
+  key,
+  fields,
+  maxItems = 8,
+) {
+  if (
+    !Array.isArray(value) ||
+    value.length === 0 ||
+    value.length > maxItems
+  ) {
+    throw new Error(
+      `Respons AI tidak memiliki daftar "${key}" yang valid.`,
+    );
   }
+
   return value.map((item) => {
-    if (!item || typeof item !== "object" || Array.isArray(item)) {
-      throw new Error(`Respons AI tidak memiliki objek "${key}" yang valid.`);
+    if (
+      !item ||
+      typeof item !== "object" ||
+      Array.isArray(item)
+    ) {
+      throw new Error(
+        `Respons AI tidak memiliki objek "${key}" yang valid.`,
+      );
     }
-    return Object.fromEntries(fields.map((field) => [field, requireText(item[field], `${key}.${field}`, 1000)]));
+
+    return Object.fromEntries(
+      fields.map((field) => [
+        field,
+        requireText(item[field], `${key}.${field}`, 1000),
+      ]),
+    );
   });
 }
 
 function normalizeCampaignCalendar(value) {
-  if (!Array.isArray(value) || value.length === 0 || value.length > 4) {
-    throw new Error('Respons AI tidak memiliki daftar "campaignCalendar" yang valid.');
+  if (
+    !Array.isArray(value) ||
+    value.length === 0 ||
+    value.length > 4
+  ) {
+    throw new Error(
+      'Respons AI tidak memiliki daftar "campaignCalendar" yang valid.',
+    );
   }
+
   return value.map((item) => {
-    if (!item || typeof item !== "object" || Array.isArray(item)) {
-      throw new Error('Respons AI tidak memiliki objek "campaignCalendar" yang valid.');
+    if (
+      !item ||
+      typeof item !== "object" ||
+      Array.isArray(item)
+    ) {
+      throw new Error(
+        'Respons AI tidak memiliki objek "campaignCalendar" yang valid.',
+      );
     }
+
     return {
-      week: requireText(item.week, "campaignCalendar.week", 100),
-      focus: requireText(item.focus, "campaignCalendar.focus", 500),
-      tasks: requireTextArray(item.tasks, "campaignCalendar.tasks", 4),
+      week: requireText(
+        item.week,
+        "campaignCalendar.week",
+        100,
+      ),
+      focus: requireText(
+        item.focus,
+        "campaignCalendar.focus",
+        500,
+      ),
+      tasks: requireTextArray(
+        item.tasks,
+        "campaignCalendar.tasks",
+        4,
+      ),
     };
   });
 }
 
 function normalizeRoadmap90Days(value) {
   const phases = [
-    { phase: "Fase 1: Fondasi", period: "0-30 hari" },
-    { phase: "Fase 2: Interaksi", period: "31-60 hari" },
-    { phase: "Fase 3: Skala", period: "61-90 hari" },
+    {
+      phase: "Fase 1: Fondasi",
+      period: "0-30 hari",
+    },
+    {
+      phase: "Fase 2: Interaksi",
+      period: "31-60 hari",
+    },
+    {
+      phase: "Fase 3: Skala",
+      period: "61-90 hari",
+    },
   ];
-  if (!Array.isArray(value) || value.length !== phases.length) {
-    throw new Error('Respons AI tidak memiliki roadmap "roadmap90Days" dengan 3 fase yang valid.');
+
+  if (
+    !Array.isArray(value) ||
+    value.length !== phases.length
+  ) {
+    throw new Error(
+      'Respons AI tidak memiliki roadmap "roadmap90Days" dengan 3 fase yang valid.',
+    );
   }
+
   return value.map((item, index) => {
-    if (!item || typeof item !== "object" || Array.isArray(item)) {
-      throw new Error('Respons AI tidak memiliki objek "roadmap90Days" yang valid.');
+    if (
+      !item ||
+      typeof item !== "object" ||
+      Array.isArray(item)
+    ) {
+      throw new Error(
+        'Respons AI tidak memiliki objek "roadmap90Days" yang valid.',
+      );
     }
+
     return {
       ...phases[index],
-      focus: requireText(item.focus, "roadmap90Days.focus", 500),
-      tasks: requireTextArray(item.tasks, "roadmap90Days.tasks", 3),
+      focus: requireText(
+        item.focus,
+        "roadmap90Days.focus",
+        500,
+      ),
+      tasks: requireTextArray(
+        item.tasks,
+        "roadmap90Days.tasks",
+        3,
+      ),
     };
   });
 }
 
 function normalizeRiskMitigations(value) {
-  if (!Array.isArray(value) || value.length < 2 || value.length > 4) {
-    throw new Error('Respons AI tidak memiliki daftar "riskMitigations" yang valid.');
+  if (
+    !Array.isArray(value) ||
+    value.length < 2 ||
+    value.length > 4
+  ) {
+    throw new Error(
+      'Respons AI tidak memiliki daftar "riskMitigations" yang valid.',
+    );
   }
+
   return value.map((item) => {
-    if (!item || typeof item !== "object" || Array.isArray(item)) {
-      throw new Error('Respons AI tidak memiliki objek "riskMitigations" yang valid.');
+    if (
+      !item ||
+      typeof item !== "object" ||
+      Array.isArray(item)
+    ) {
+      throw new Error(
+        'Respons AI tidak memiliki objek "riskMitigations" yang valid.',
+      );
     }
+
     return {
-      risk: requireText(item.risk, "riskMitigations.risk", 500),
-      mitigation: requireText(item.mitigation, "riskMitigations.mitigation", 700),
+      risk: requireText(
+        item.risk,
+        "riskMitigations.risk",
+        500,
+      ),
+      mitigation: requireText(
+        item.mitigation,
+        "riskMitigations.mitigation",
+        700,
+      ),
     };
   });
 }
 
-function normalizeResearchFindings(value, allowedSourceUrls, mustIncludeFindings) {
-  if (!Array.isArray(value) || value.length > 4 || (mustIncludeFindings && value.length === 0)) {
-    throw new Error('Respons AI tidak memiliki daftar "researchFindings" yang valid.');
+function normalizeResearchFindings(
+  value,
+  allowedSourceUrls,
+  mustIncludeFindings,
+) {
+  if (
+    !Array.isArray(value) ||
+    value.length > 4 ||
+    (mustIncludeFindings && value.length === 0)
+  ) {
+    throw new Error(
+      'Respons AI tidak memiliki daftar "researchFindings" yang valid.',
+    );
   }
+
   return value.map((item) => {
-    if (!item || typeof item !== "object" || Array.isArray(item)) {
-      throw new Error('Respons AI tidak memiliki objek "researchFindings" yang valid.');
+    if (
+      !item ||
+      typeof item !== "object" ||
+      Array.isArray(item)
+    ) {
+      throw new Error(
+        'Respons AI tidak memiliki objek "researchFindings" yang valid.',
+      );
     }
-    const sourceUrl = requireText(item.sourceUrl, "researchFindings.sourceUrl", 500);
+
+    const sourceUrl = requireText(
+      item.sourceUrl,
+      "researchFindings.sourceUrl",
+      500,
+    );
+
     if (!allowedSourceUrls.has(sourceUrl)) {
-      throw new Error("Respons AI mencantumkan URL sumber yang tidak ada pada data riset.");
+      throw new Error(
+        "Respons AI mencantumkan URL sumber yang tidak ada pada data riset.",
+      );
     }
+
     return {
-      platform: requireText(item.platform, "researchFindings.platform", 80),
-      finding: requireText(item.finding, "researchFindings.finding", 700),
-      evidence: requireText(item.evidence, "researchFindings.evidence", 700),
-      implication: requireText(item.implication, "researchFindings.implication", 700),
+      platform: requireText(
+        item.platform,
+        "researchFindings.platform",
+        80,
+      ),
+      finding: requireText(
+        item.finding,
+        "researchFindings.finding",
+        700,
+      ),
+      evidence: requireText(
+        item.evidence,
+        "researchFindings.evidence",
+        700,
+      ),
+      implication: requireText(
+        item.implication,
+        "researchFindings.implication",
+        700,
+      ),
       sourceUrl,
     };
   });
 }
 
 function normalizePackageRecommendations(value) {
-  const packageNames = new Set(agencyPackages.map(({ name }) => name));
-  if (!Array.isArray(value) || value.length > 3) {
-    throw new Error('Respons AI tidak memiliki daftar "packageRecommendations" yang valid.');
+  const packageNames = new Set(
+    agencyPackages.map(({ name }) => name),
+  );
+
+  if (
+    !Array.isArray(value) ||
+    value.length > 3
+  ) {
+    throw new Error(
+      'Respons AI tidak memiliki daftar "packageRecommendations" yang valid.',
+    );
   }
+
   return value.map((item) => {
-    if (!item || typeof item !== "object" || Array.isArray(item)) {
-      throw new Error('Respons AI tidak memiliki objek "packageRecommendations" yang valid.');
+    if (
+      !item ||
+      typeof item !== "object" ||
+      Array.isArray(item)
+    ) {
+      throw new Error(
+        'Respons AI tidak memiliki objek "packageRecommendations" yang valid.',
+      );
     }
-    const packageName = requireText(item.packageName, "packageRecommendations.packageName", 100);
+
+    const packageName = requireText(
+      item.packageName,
+      "packageRecommendations.packageName",
+      100,
+    );
+
     if (!packageNames.has(packageName)) {
-      throw new Error("Respons AI mencantumkan paket Filosovis Agency yang tidak dikenal.");
+      throw new Error(
+        "Respons AI mencantumkan paket Filosovis Agency yang tidak dikenal.",
+      );
     }
+
     return {
       packageName,
-      matchedNeed: requireText(item.matchedNeed, "packageRecommendations.matchedNeed", 500),
-      reason: requireText(item.reason, "packageRecommendations.reason", 700),
-      scopeNote: requireText(item.scopeNote, "packageRecommendations.scopeNote", 500),
+      matchedNeed: requireText(
+        item.matchedNeed,
+        "packageRecommendations.matchedNeed",
+        500,
+      ),
+      reason: requireText(
+        item.reason,
+        "packageRecommendations.reason",
+        700,
+      ),
+      scopeNote: requireText(
+        item.scopeNote,
+        "packageRecommendations.scopeNote",
+        500,
+      ),
     };
   });
 }
 
 function normalizeStrategy(value, socialResearch) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw new Error("Respons AI tidak berisi objek strategi yang valid.");
+  if (
+    !value ||
+    typeof value !== "object" ||
+    Array.isArray(value)
+  ) {
+    throw new Error(
+      "Respons AI tidak berisi objek strategi yang valid.",
+    );
   }
 
   const budgetGuidance = value.budgetGuidance;
-  if (!Array.isArray(budgetGuidance) || budgetGuidance.length === 0 || budgetGuidance.length > 5) {
-    throw new Error('Respons AI tidak memiliki daftar "budgetGuidance" yang valid.');
+
+  if (
+    !Array.isArray(budgetGuidance) ||
+    budgetGuidance.length === 0 ||
+    budgetGuidance.length > 5
+  ) {
+    throw new Error(
+      'Respons AI tidak memiliki daftar "budgetGuidance" yang valid.',
+    );
   }
 
   return {
     title: requireText(value.title, "title", 160),
-    executiveSummary: requireText(value.executiveSummary, "executiveSummary", 1800),
-    positioning: requireText(value.positioning, "positioning", 1000),
-    audience: requireText(value.audience, "audience", 1000),
-    objectives: requireTextArray(value.objectives, "objectives", 5),
-    contentPillars: requireObjectArray(value.contentPillars, "contentPillars", ["name", "description", "example"], 4),
-    channelPlan: requireObjectArray(value.channelPlan, "channelPlan", ["channel", "role", "formats", "frequency"], 5),
-    campaignCalendar: normalizeCampaignCalendar(value.campaignCalendar),
-    roadmap90Days: normalizeRoadmap90Days(value.roadmap90Days),
-    riskMitigations: normalizeRiskMitigations(value.riskMitigations),
-    sampleContents: requireObjectArray(value.sampleContents, "sampleContents", ["platform", "headline", "caption", "cta"], 4),
+
+    executiveSummary: requireText(
+      value.executiveSummary,
+      "executiveSummary",
+      1800,
+    ),
+
+    positioning: requireText(
+      value.positioning,
+      "positioning",
+      1000,
+    ),
+
+    audience: requireText(
+      value.audience,
+      "audience",
+      1000,
+    ),
+
+    objectives: requireTextArray(
+      value.objectives,
+      "objectives",
+      5,
+    ),
+
+    contentPillars: requireObjectArray(
+      value.contentPillars,
+      "contentPillars",
+      ["name", "description", "example"],
+      4,
+    ),
+
+    channelPlan: requireObjectArray(
+      value.channelPlan,
+      "channelPlan",
+      ["channel", "role", "formats", "frequency"],
+      5,
+    ),
+
+    campaignCalendar: normalizeCampaignCalendar(
+      value.campaignCalendar,
+    ),
+
+    roadmap90Days: normalizeRoadmap90Days(
+      value.roadmap90Days,
+    ),
+
+    riskMitigations: normalizeRiskMitigations(
+      value.riskMitigations,
+    ),
+
+    sampleContents: requireObjectArray(
+      value.sampleContents,
+      "sampleContents",
+      ["platform", "headline", "caption", "cta"],
+      4,
+    ),
+
     budgetGuidance: budgetGuidance.map((item) => {
-      if (!item || typeof item !== "object" || Array.isArray(item)) {
-        throw new Error('Respons AI tidak memiliki objek "budgetGuidance" yang valid.');
+      if (
+        !item ||
+        typeof item !== "object" ||
+        Array.isArray(item)
+      ) {
+        throw new Error(
+          'Respons AI tidak memiliki objek "budgetGuidance" yang valid.',
+        );
       }
+
       const percentage = Number(item.percentage);
-      if (!Number.isFinite(percentage) || percentage < 0 || percentage > 100) {
-        throw new Error("Persentase budget dari AI tidak valid.");
+
+      if (
+        !Number.isFinite(percentage) ||
+        percentage < 0 ||
+        percentage > 100
+      ) {
+        throw new Error(
+          "Persentase budget dari AI tidak valid.",
+        );
       }
+
       return {
-        channel: requireText(item.channel, "budgetGuidance.channel", 200),
+        channel: requireText(
+          item.channel,
+          "budgetGuidance.channel",
+          200,
+        ),
         percentage,
-        rationale: requireText(item.rationale, "budgetGuidance.rationale", 1000),
+        rationale: requireText(
+          item.rationale,
+          "budgetGuidance.rationale",
+          1000,
+        ),
       };
     }),
-    kpis: requireObjectArray(value.kpis, "kpis", ["name", "target", "tracking"], 5),
-    nextSteps: requireTextArray(value.nextSteps, "nextSteps", 5),
-    packageRecommendations: normalizePackageRecommendations(value.packageRecommendations),
+
+    kpis: requireObjectArray(
+      value.kpis,
+      "kpis",
+      ["name", "target", "tracking"],
+      5,
+    ),
+
+    nextSteps: requireTextArray(
+      value.nextSteps,
+      "nextSteps",
+      5,
+    ),
+
+    packageRecommendations: normalizePackageRecommendations(
+      value.packageRecommendations,
+    ),
+
     researchFindings: normalizeResearchFindings(
       value.researchFindings,
-      new Set(socialResearch.flatMap((account) => [
-        account.sourceUrl,
-        ...account.posts.map((post) => post.url),
-      ]).filter(Boolean)),
-      socialResearch.some((account) => account.profile || account.posts.length > 0),
+      new Set(
+        socialResearch
+          .flatMap((account) => [
+            account.sourceUrl,
+            ...account.posts.map((post) => post.url),
+          ])
+          .filter(Boolean),
+      ),
+      socialResearch.some(
+        (account) =>
+          account.profile || account.posts.length > 0,
+      ),
     ),
   };
 }
 
 async function generateStrategy(input, socialResearch) {
   if (!API_KEY) {
-    throw Object.assign(new Error("API key Gemini belum dikonfigurasi. Tambahkan GEMINI_API_KEY ke file .env lalu mulai ulang backend."), { status: 503 });
+    throw Object.assign(
+      new Error(
+        "API key Gemini belum dikonfigurasi. Tambahkan GEMINI_API_KEY ke file .env lalu mulai ulang backend.",
+      ),
+      { status: 503 },
+    );
   }
 
-  const { payload, model } = await requestGeminiWithFallback({
-    apiKey: API_KEY,
-    models: [...new Set([MODEL, FALLBACK_MODEL])],
-    requestBody: {
-      systemInstruction: { parts: [{ text: systemInstruction }] },
-      contents: [{ role: "user", parts: [{ text: JSON.stringify({ businessBrief: input, socialResearch }) }] }],
-      generationConfig: {
-        responseMimeType: "application/json",
-        temperature: 0.55,
-        maxOutputTokens: 32768,
+  const { payload, model } =
+    await requestGeminiWithFallback({
+      apiKey: API_KEY,
+
+      models: [
+        ...new Set([MODEL, FALLBACK_MODEL]),
+      ],
+
+      requestBody: {
+        systemInstruction: {
+          parts: [{ text: systemInstruction }],
+        },
+
+        contents: [
+          {
+            role: "user",
+            parts: [
+              {
+                text: JSON.stringify({
+                  businessBrief: input,
+                  socialResearch,
+                }),
+              },
+            ],
+          },
+        ],
+
+        generationConfig: {
+          responseMimeType: "application/json",
+          temperature: 0.55,
+          maxOutputTokens: 32768,
+        },
       },
-    },
-    signal: AbortSignal.timeout(60000),
-  });
+
+      signal: AbortSignal.timeout(60000),
+    });
+
   const candidate = payload.candidates?.[0];
   const finishReason = candidate?.finishReason;
-  const text = candidate?.content?.parts?.map((part) => part.text || "").join("").trim();
+
+  const text = candidate?.content?.parts
+    ?.map((part) => part.text || "")
+    .join("")
+    .trim();
+
   if (!text) {
-    console.error("Gemini returned no strategy text.", { model, finishReason });
-    throw Object.assign(new Error("Gemini tidak mengembalikan hasil strategi. Coba ubah deskripsi bisnis dan kirim ulang."), { status: 502 });
+    console.error(
+      "Gemini returned no strategy text.",
+      { model, finishReason },
+    );
+
+    throw Object.assign(
+      new Error(
+        "Gemini tidak mengembalikan hasil strategi. Coba ubah deskripsi bisnis dan kirim ulang.",
+      ),
+      { status: 502 },
+    );
   }
+
   if (finishReason === "MAX_TOKENS") {
-    console.error("Gemini response reached the output token limit.", { model, responseLength: text.length });
-    throw Object.assign(new Error("Jawaban Gemini terpotong karena mencapai batas token. Persingkat deskripsi bisnis lalu coba lagi."), { status: 502 });
+    console.error(
+      "Gemini response reached the output token limit.",
+      {
+        model,
+        responseLength: text.length,
+      },
+    );
+
+    throw Object.assign(
+      new Error(
+        "Jawaban Gemini terpotong karena mencapai batas token. Persingkat deskripsi bisnis lalu coba lagi.",
+      ),
+      { status: 502 },
+    );
   }
 
   let parsed;
+
   try {
     parsed = parseGeminiJson(text);
   } catch {
-    console.error("Gemini returned malformed JSON.", { model, finishReason, responseLength: text.length });
-    throw Object.assign(new Error("Format hasil Gemini tidak dapat dibaca. Coba buat strategi lagi."), { status: 502 });
+    console.error(
+      "Gemini returned malformed JSON.",
+      {
+        model,
+        finishReason,
+        responseLength: text.length,
+      },
+    );
+
+    throw Object.assign(
+      new Error(
+        "Format hasil Gemini tidak dapat dibaca. Coba buat strategi lagi.",
+      ),
+      { status: 502 },
+    );
   }
 
   try {
-    return { strategy: normalizeStrategy(parsed, socialResearch), model };
+    return {
+      strategy: normalizeStrategy(parsed, socialResearch),
+      model,
+    };
   } catch (error) {
-    const detail = error instanceof Error ? error.message : "Validasi format strategi gagal.";
-    console.error("Gemini strategy validation failed.", { model, reason: detail });
+    const detail =
+      error instanceof Error
+        ? error.message
+        : "Validasi format strategi gagal.";
+
+    console.error(
+      "Gemini strategy validation failed.",
+      { model, reason: detail },
+    );
+
     throw Object.assign(
-      new Error(`Hasil Gemini belum sesuai format pada bagian tertentu: ${detail}`),
+      new Error(
+        `Hasil Gemini belum sesuai format pada bagian tertentu: ${detail}`,
+      ),
       { status: 502 },
     );
   }
 }
 
-const server = createServer(async (request, response) => {
-  if (request.method === "GET" && request.url === "/api/health") {
-    return sendJson(response, 200, { ok: true, insightSocialConfigured: getInsightSocialStatus() });
+export async function handler(request, response) {
+  const pathname = new URL(
+    request.url || "/",
+    "http://localhost",
+  ).pathname;
+
+  if (
+    request.method === "GET" &&
+    pathname === "/api/health"
+  ) {
+    return sendJson(response, 200, {
+      ok: true,
+      insightSocialConfigured: getInsightSocialStatus(),
+    });
   }
-  if (request.method !== "POST" || !["/api/social-estimate", "/api/campaign-strategy"].includes(request.url)) {
-    return sendJson(response, 404, { error: "Endpoint tidak ditemukan." });
+
+  if (
+    request.method !== "POST" ||
+    ![
+      "/api/social-estimate",
+      "/api/campaign-strategy",
+    ].includes(pathname)
+  ) {
+    return sendJson(response, 404, {
+      error: "Endpoint tidak ditemukan.",
+    });
   }
-  if (!request.headers["content-type"]?.includes("application/json")) {
-    return sendJson(response, 415, { error: "Permintaan harus menggunakan application/json." });
+
+  if (
+    !request.headers["content-type"]?.includes(
+      "application/json",
+    )
+  ) {
+    return sendJson(response, 415, {
+      error:
+        "Permintaan harus menggunakan application/json.",
+    });
   }
 
   try {
     enforceRateLimit(request);
+
     const body = await readJson(request);
 
-    if (request.url === "/api/social-estimate") {
-      if (!body || typeof body !== "object" || Array.isArray(body) || !body.channels || typeof body.channels !== "object") {
-        throw Object.assign(new Error("Data akun media sosial tidak valid."), { status: 400 });
+    if (pathname === "/api/social-estimate") {
+      if (
+        !body ||
+        typeof body !== "object" ||
+        Array.isArray(body) ||
+        !body.channels ||
+        typeof body.channels !== "object"
+      ) {
+        throw Object.assign(
+          new Error(
+            "Data akun media sosial tidak valid.",
+          ),
+          { status: 400 },
+        );
       }
-      const { quote, quoteToken } = await estimateSocialResearch(body.channels);
-      return sendJson(response, 200, { quote, quoteToken });
+
+      const { quote, quoteToken } =
+        await estimateSocialResearch(body.channels);
+
+      return sendJson(response, 200, {
+        quote,
+        quoteToken,
+      });
     }
 
     const input = validateInput(body);
+
     if (!API_KEY) {
-      throw Object.assign(new Error("API key Gemini belum dikonfigurasi. Tambahkan GEMINI_API_KEY ke file .env lalu mulai ulang backend."), { status: 503 });
+      throw Object.assign(
+        new Error(
+          "API key Gemini belum dikonfigurasi. Tambahkan GEMINI_API_KEY ke file .env lalu mulai ulang backend.",
+        ),
+        { status: 503 },
+      );
     }
-    const selectedAccounts = getSocialAccounts(input.channels);
+
+    const selectedAccounts = getSocialAccounts(
+      input.channels,
+    );
+
     let socialResearch = [];
     let socialWarnings = [];
-    let socialUsage = { creditsUsed: 0, creditsRemaining: null, requestIds: [] };
-    const retryToken = typeof body.socialResearchRetryToken === "string" ? body.socialResearchRetryToken : "";
+
+    let socialUsage = {
+      creditsUsed: 0,
+      creditsRemaining: null,
+      requestIds: [],
+    };
+
+    const retryToken =
+      typeof body.socialResearchRetryToken === "string"
+        ? body.socialResearchRetryToken
+        : "";
 
     if (retryToken) {
-      const cachedResearch = getCachedSocialResearch(retryToken, selectedAccounts);
+      const cachedResearch = getCachedSocialResearch(
+        retryToken,
+        selectedAccounts,
+      );
+
       socialResearch = cachedResearch.socialResearch;
       socialWarnings = cachedResearch.socialWarnings;
       socialUsage = cachedResearch.socialUsage;
     } else if (selectedAccounts.length > 0) {
       if (body.socialConfirmed !== true) {
-        throw Object.assign(new Error("Konfirmasi estimasi kredit Insight Social sebelum mengambil data."), { status: 400 });
+        throw Object.assign(
+          new Error(
+            "Konfirmasi estimasi kredit Insight Social sebelum mengambil data.",
+          ),
+          { status: 400 },
+        );
       }
+
       enforceSocialAnalysisLimit(request);
-      const scraped = await scrapeSocialResearch(body.socialQuoteToken, input.channels);
+
+      const scraped = await scrapeSocialResearch(
+        body.socialQuoteToken,
+        input.channels,
+      );
+
       socialResearch = scraped.results;
       socialWarnings = scraped.warnings;
       socialUsage = scraped.usage;
@@ -551,42 +1184,82 @@ const server = createServer(async (request, response) => {
 
     let strategy;
     let geminiModel = MODEL;
+
     try {
-      const generated = await generateStrategy(input, socialResearch);
+      const generated = await generateStrategy(
+        input,
+        socialResearch,
+      );
+
       strategy = generated.strategy;
       geminiModel = generated.model;
     } catch (error) {
-      const savedRetryToken = retryToken || (socialResearch.length > 0
-        ? cacheSocialResearch(selectedAccounts, { socialResearch, socialWarnings, socialUsage })
-        : "");
+      const savedRetryToken =
+        retryToken ||
+        (socialResearch.length > 0
+          ? cacheSocialResearch(selectedAccounts, {
+              socialResearch,
+              socialWarnings,
+              socialUsage,
+            })
+          : "");
+
       if (savedRetryToken) {
         error.socialResearchRetryToken = savedRetryToken;
         error.socialUsage = socialUsage;
         error.socialWarnings = socialWarnings;
       }
+
       throw error;
     }
 
-    if (retryToken) clearCachedSocialResearch(retryToken);
-    return sendJson(response, 200, { strategy, socialResearch, socialWarnings, socialUsage, geminiModel });
+    if (retryToken) {
+      clearCachedSocialResearch(retryToken);
+    }
+
+    return sendJson(response, 200, {
+      strategy,
+      socialResearch,
+      socialWarnings,
+      socialUsage,
+      geminiModel,
+    });
   } catch (error) {
-    const status = Number.isInteger(error?.status) ? error.status : 500;
-    if (status === 500) console.error("Campaign strategy request failed:", error);
+    const status = Number.isInteger(error?.status)
+      ? error.status
+      : 500;
+
+    if (status === 500) {
+      console.error(
+        "Campaign strategy request failed:",
+        error,
+      );
+    }
+
     const payload = {
-      error: error instanceof Error ? error.message : "Terjadi kesalahan pada server.",
+      error:
+        error instanceof Error
+          ? error.message
+          : "Terjadi kesalahan pada server.",
     };
-    if (Array.isArray(error?.warnings) && error.warnings.length > 0) payload.warnings = error.warnings;
-    if (typeof error?.socialResearchRetryToken === "string") {
-      payload.socialResearchRetryToken = error.socialResearchRetryToken;
+
+    if (
+      Array.isArray(error?.warnings) &&
+      error.warnings.length > 0
+    ) {
+      payload.warnings = error.warnings;
+    }
+
+    if (
+      typeof error?.socialResearchRetryToken === "string"
+    ) {
+      payload.socialResearchRetryToken =
+        error.socialResearchRetryToken;
+
       payload.socialUsage = error.socialUsage;
       payload.socialWarnings = error.socialWarnings;
     }
+
     return sendJson(response, status, payload);
   }
-});
-
-server.listen(PORT, "127.0.0.1", () => {
-  console.log(`Campaign Builder API listening at http://127.0.0.1:${PORT}`);
-  if (!API_KEY) console.warn("GEMINI_API_KEY belum dikonfigurasi; endpoint strategi belum dapat digunakan.");
-  if (!getInsightSocialStatus()) console.warn("INSIGHTSOCIAL_API_KEY belum dikonfigurasi; pengambilan data sosial belum dapat digunakan.");
-});
+}

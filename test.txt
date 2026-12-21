@@ -1,0 +1,37 @@
+const quoteToken = "eyJhY2NvdW50cyI6W3siaWQiOiJ0aWt0b2siLCJwbGF0Zm9ybSI6IlRpa1RvayIsImhvc3RuYW1lIjoidGlrdG9rLmNvbSIsInByb2ZpbGVQYXRoIjoiL3Rpa3Rvay9wcm9maWxlIiwicG9zdHNQYXRoIjoiL3Rpa3Rvay9wcm9maWxlL3ZpZGVvcyIsImJhcmVIYW5kbGUiOnRydWUsImhhbmRsZSI6ImV4YW1wbGUiLCJwYXJhbXMiOnsiaGFuZGxlIjoiZXhhbXBsZSJ9LCJwb3N0c1BhcmFtcyI6eyJoYW5kbGUiOiJleGFtcGxlIn19XSwiZXhwaXJlc0F0IjoxNzk3ODU2NjU5Mzg1fQ.vF9cuhriJRAJCHqqOcaXl7NiQDpZUUQI5886gGF6YEo";
+
+const response = await fetch(
+  "http://127.0.0.1:8787/api/campaign-strategy",
+  {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      brandName: "Filosovis Test",
+      industry: "Digital Agency",
+      website: "https://filosovis.co",
+      channels: {
+        Instagram: "https://www.instagram.com/example",
+        TikTok: "https://www.tiktok.com/@example",
+        Threads: "",
+        Facebook: "",
+        LinkedIn: "",
+        YouTube: "",
+        "X/Twitter": "",
+      },
+      services: ["Social media management"],
+      businessDescription: "Digital agency untuk pemasaran digital.",
+      targetAudience: "UMKM Indonesia",
+      budget: "Rp10 juta per bulan",
+      goals: "Meningkatkan brand awareness",
+      socialQuoteToken: quoteToken,
+      socialConfirmed: true,
+    }),
+  }
+);
+
+const result = await response.text();
+
+console.log("HTTP Status:", response.status);
+console.log("Response:", result);

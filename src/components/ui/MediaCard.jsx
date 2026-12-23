@@ -33,7 +33,16 @@ function MediaCard({ item, className = "" }) {
         {video ? (
           <video ref={videoRef} src={item.src} poster={item.poster} aria-label={item.alt || undefined} aria-hidden={item.alt ? undefined : "true"} autoPlay muted loop playsInline preload="metadata" className="h-full w-full object-cover" />
         ) : (
-          <img src={item.src} alt={item.alt ?? ""} width={480} height={600} decoding="async" className="h-full w-full object-cover" />
+          <img
+            src={item.src}
+            srcSet={item.srcSet}
+            sizes="(min-width: 768px) calc(clamp(5rem, 9vw, 11rem) - 16px), calc(25vw - 12px)"
+            alt={item.alt ?? ""}
+            width={320}
+            height={400}
+            decoding="async"
+            className="h-full w-full object-cover"
+          />
         )}
       </div>
     </div>

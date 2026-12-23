@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { Link } from "react-router";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -12,21 +12,14 @@ const VISIBLE_COUNT = 4;
 const query = `*[_type == "service"] | order(order asc){
   _id,
   title,
-  shortDescription,
-  "imageUrl": image.asset->url
+  shortDescription
 }`;
-
-const previewSrc = (url) => `${url}?w=640&h=480&fit=crop&auto=format&q=75`;
 
 function Services() {
   const { data, error, loading } = useSanityQuery(query);
   const visible = data?.slice(0, VISIBLE_COUNT) ?? [];
 
-  const [active, setActive] = useState(-1);
   const listWrap = useRef(null);
-  const previewRef = useRef(null);
-  const moveX = useRef(null);
-  const moveY = useRef(null);
 
   useGSAP(
     () => {
@@ -54,55 +47,6 @@ function Services() {
     },
     { scope: listWrap, dependencies: [data], revertOnUpdate: true },
   );
-
-  // Siapkan preview: tersembunyi, berpusat di kursor, dan mengikuti mouse dengan halus
-  useEffect(() => {
-    const el = previewRef.current;
-    if (!el) return;
-
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    gsap.set(el, { xPercent: -50, yPercent: -50, scale: 0.6, autoAlpha: 0 });
-    moveX.current = gsap.quickTo(el, "x", { duration: reduce ? 0 : 0.5, ease: "power3" });
-    moveY.current = gsap.quickTo(el, "y", { duration: reduce ? 0 : 0.5, ease: "power3" });
-
-    return () => gsap.killTweensOf(el);
-  }, []);
-
-  // Muncul/hilang saat ada layanan yang di-hover
-  useEffect(() => {
-    const el = previewRef.current;
-    if (!el) return;
-
-    const show = active >= 0;
-    gsap.to(el, {
-      autoAlpha: show ? 1 : 0,
-      scale: show ? 1 : 0.6,
-      duration: show ? 0.35 : 0.25,
-      ease: show ? "back.out(1.6)" : "power2.out",
-      overwrite: "auto",
-    });
-  }, [active]);
-
-  // Hanya untuk mouse (layar sentuh tidak punya hover)
-  const onEnter = (event, index) => {
-    if (event.pointerType !== "mouse") return;
-    // Pertama kali muncul: langsung taruh di posisi kursor, jangan meluncur dari pojok
-    if (active === -1) gsap.set(previewRef.current, { x: event.clientX, y: event.clientY });
-    moveX.current?.(event.clientX);
-    moveY.current?.(event.clientY);
-    setActive(index);
-  };
-
-  const onMove = (event) => {
-    if (event.pointerType !== "mouse") return;
-    moveX.current?.(event.clientX);
-    moveY.current?.(event.clientY);
-  };
-
-  const onLeave = (event) => {
-    if (event.pointerType !== "mouse") return;
-    setActive(-1);
-  };
 
   return (
     // text-primary di section diwariskan ke seluruh teks di dalamnya
@@ -136,9 +80,6 @@ function Services() {
                 <li
                   key={service._id}
                   data-service-row
-                  onPointerEnter={(event) => onEnter(event, index)}
-                  onPointerMove={onMove}
-                  onPointerLeave={onLeave}
                   className="group grid gap-4 overflow-hidden border-b border-primary py-8 md:grid-cols-12 md:items-baseline"
                 >
                   <span className="font-display text-3xl leading-none md:col-span-2 md:text-5xl">{String(index + 1).padStart(2, "0")}.</span>
@@ -150,23 +91,6 @@ function Services() {
               ))}
             </ol>
           </>
-        )}
-      </div>
-
-      {/* Preview foto layanan: mengikuti kursor, hanya dekoratif */}
-      <div ref={previewRef} aria-hidden="true" className="pointer-events-none fixed left-0 top-0 z-40 aspect-4/3 w-[clamp(14rem,22vw,22rem)] overflow-hidden bg-primary/10 shadow-2xl">
-        {visible.map((service, index) =>
-          service.imageUrl ? (
-            <img
-              key={service._id}
-              src={previewSrc(service.imageUrl)}
-              alt=""
-              width={640}
-              height={480}
-              decoding="async"
-              className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-200 ${index === active ? "opacity-100" : "opacity-0"}`}
-            />
-          ) : null,
         )}
       </div>
     </section>

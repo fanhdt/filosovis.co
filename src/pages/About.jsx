@@ -40,6 +40,7 @@ const WHY_STORY =
   "Kami hadir dari keresahan melihat potensi UMKM yang belum berkembang secara maksimal. Kami membangun ruang kolaborasi untuk mendorong bisnis lokal naik kelas sekaligus menciptakan ekosistem kreatif yang saling mendukung, membuka peluang, dan bertumbuh bersama.";
 
 const CARD_H = [34, 44, 30, 40, 36, 46, 32, 42];
+const RING_SRCSET_WIDTHS = [400, 640, 960, 1280, 1600, 1920, 2560, 3200];
 // 1 = lewat di depan judul, 0 = di belakang judul. Y_OFF dalam vh.
 const FRONT = [0, 1, 0, 1, 1, 0, 1, 0];
 const Y_OFF = [-12, 14, 4, -16, 16, -6, 10, -14];
@@ -124,7 +125,6 @@ function About() {
       const intro = h.querySelector(".hero-intro");
       const cards = gsap.utils.toArray(".hero-slot", h);
       const frames = gsap.utils.toArray(".hero-card", h);
-      const imgs = gsap.utils.toArray(".hero-img", h);
       const lines = gsap.utils.toArray(".hero-line", h);
       const last = cards[cards.length - 1];
       if (!strip || !box || !last) return;
@@ -134,15 +134,13 @@ function About() {
       mm.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
         const n = cards.length;
         const W = () => window.innerWidth;
-        // Ukuran polaroid terakhir saat mendarat di tengah (rasio 5:6, sama dengan CSS)
+        // Ukuran polaroid terakhir saat mendarat di tengah; area fotonya berasio 4:5.
         const lastH = () => window.innerHeight * 0.7;
-        const lastW = () => (lastH() * 5) / 6;
+        const lastW = () => ((lastH() - 60) * 4) / 5 + 24;
 
         gsap.set(h, { height: "100svh", overflow: "hidden" });
         gsap.set(box, { position: "absolute", top: 0, left: 0, width: "100%", height: "100%", zIndex: 10 });
         gsap.set(strip, { position: "absolute", top: 0, left: 0, width: "100%", height: "100%", overflow: "visible", padding: 0, display: "block" });
-        gsap.set(imgs, { scale: 1.25 });
-
         // Goyang & tertarik: bingkai tergantung di titik atas. Tiap foto punya
         // goyang pelan sendiri (idle). Saat scroll, kecepatan scroll menarik foto
         // (miring + melar), lalu saat berhenti foto berayun balik seperti pegas.
@@ -191,7 +189,7 @@ function About() {
             y: isLast ? 0 : `${Y_OFF[i % Y_OFF.length]}vh`,
             scale: isLast ? 1 : front ? 1.1 : 0.8,
             zIndex: isLast ? 25 : front ? 20 : 5,
-            ...(isLast ? { height: "70svh" } : {}),
+            ...(isLast ? { width: lastW(), height: lastH() } : {}),
           });
 
           // Foto belakang lebih lambat, foto depan lebih cepat. Polaroid terakhir
@@ -203,7 +201,6 @@ function About() {
 
           tl.fromTo(card, { x: from }, { x: to, duration: dur }, at);
           tl.fromTo(card, { rotation: tilt * 1.5 }, { rotation: isLast ? -2 : -tilt * 1.5, duration: dur }, at);
-          tl.fromTo(imgs[i], { xPercent: -9 }, { xPercent: 9, duration: dur }, at);
         });
 
         if (intro) tl.to(intro, { opacity: 0, y: -24, duration: 0.15 }, 0.04);
@@ -227,7 +224,6 @@ function About() {
         tl.to(lastWeight, { v: 0, duration: 0.1, immediateRender: false }, 0.56);
         tl.fromTo(last, { width: lastW, height: lastH, x: () => (W() - lastW()) / 2, rotation: -2 }, { width: W, height: () => h.offsetHeight, x: 0, rotation: 0, ...open }, 0.66);
         tl.fromTo(frames[n - 1], { paddingTop: 12, paddingRight: 12, paddingLeft: 12, paddingBottom: 48 }, { paddingTop: 0, paddingRight: 0, paddingLeft: 0, paddingBottom: 0, ...open }, 0.66);
-        tl.to(imgs[n - 1], { scale: 1, xPercent: 0, ...open }, 0.66);
 
         return () => {
           gsap.ticker.remove(tick);
@@ -422,24 +418,34 @@ function About() {
           </div>
 
           <div className="hero-strip relative flex snap-x gap-[5vw] overflow-x-auto px-6 pb-16 md:pb-0">
-            {introItems?.map((item, i) => (
-              <div key={item._key} className="hero-slot shrink-0 snap-center" style={{ height: `clamp(240px, ${CARD_H[i % CARD_H.length]}svh, 560px)`, aspectRatio: "5 / 6" }}>
-                <div className="hero-card h-full w-full bg-background p-3 pb-12 text-primary shadow-[0_2px_6px_rgb(0_0_0/0.06),0_14px_32px_-10px_rgb(0_0_0/0.18)]">
-                  <div className="h-full w-full overflow-hidden bg-foreground/10">
-                    <img
-                      src={ringUrl(item.photo, 640)}
-                      srcSet={`${ringUrl(item.photo, 400)} 400w, ${ringUrl(item.photo, 640)} 640w, ${ringUrl(item.photo, 960)} 960w`}
-                      sizes="(min-width: 768px) 30vw, 62vw"
-                      alt={item.photo.alt || ""}
-                      loading={i < 3 ? "eager" : "lazy"}
-                      decoding="async"
-                      draggable={false}
-                      className="hero-img h-full w-full select-none object-cover"
-                    />
+            {introItems?.map((item, i) => {
+              const cardHeightVh = CARD_H[i % CARD_H.length];
+              return (
+                <div
+                  key={item._key}
+                  className="hero-slot shrink-0 snap-center"
+                  style={{
+                    height: `clamp(240px, ${cardHeightVh}svh, 560px)`,
+                    width: `clamp(168px, calc(${cardHeightVh * 0.8}svh - 24px), 424px)`,
+                  }}
+                >
+                  <div className="hero-card h-full w-full bg-background p-3 pb-12 text-primary shadow-[0_2px_6px_rgb(0_0_0/0.06),0_14px_32px_-10px_rgb(0_0_0/0.18)]">
+                    <div className="h-full w-full overflow-hidden bg-foreground/10">
+                      <img
+                        src={ringUrl(item.photo, 640)}
+                        srcSet={RING_SRCSET_WIDTHS.map((width) => `${ringUrl(item.photo, width)} ${width}w`).join(", ")}
+                        sizes={i === introItems.length - 1 ? "(min-width: 768px) 100vw, 62vw" : "(min-width: 768px) 30vw, 62vw"}
+                        alt={item.photo.alt || ""}
+                        loading={i < 3 ? "eager" : "lazy"}
+                        decoding="async"
+                        draggable={false}
+                        className="hero-img h-full w-full select-none object-cover"
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
 

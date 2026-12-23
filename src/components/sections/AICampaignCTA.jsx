@@ -39,7 +39,7 @@ function AICampaignCTA() {
             <Sparkles aria-hidden="true" className="size-6" />
           </span>
           <span className="relative mt-7 block">
-            <span className="block font-display text-2xl md:text-3xl">Rancang campaign dengan AI</span>
+            <span className="block font-display text-2xl md:text-3xl">Mulai Analisa Brandmu</span>
             <span className="mt-2 block max-w-md text-sm leading-relaxed text-white/80 md:text-base">
               Isi profil bisnis singkat untuk mendapatkan draft strategi yang lebih terarah.
             </span>

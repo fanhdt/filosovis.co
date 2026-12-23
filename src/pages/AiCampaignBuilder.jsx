@@ -1,6 +1,7 @@
 import { Fragment, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, CalendarDays, ChevronDown, Download, LoaderCircle, MessageCircle, RotateCcw, Sparkles, TriangleAlert } from "lucide-react";
 import { Link } from "react-router";
+import FilostoriesIcon from "../assets/hero/Filostories.svg";
 
 const WHATSAPP_NUMBER = "6289519870168";
 const consultationWhatsAppUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Halo Filosovis, saya ingin membahas hasil AI Campaign Builder.")}`;
@@ -719,9 +720,9 @@ setQuoteAccepted(false);
           <>
             <header className="mx-auto mt-8 max-w-2xl text-center">
               <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary text-white shadow-lg shadow-primary/20">
-                <Sparkles aria-hidden="true" className="size-7" />
+                <img src={FilostoriesIcon} alt="" aria-hidden="true" className="size-7 object-contain" />
               </span>
-              <p className="mt-5 text-xs font-bold uppercase tracking-[0.2em] text-primary">Filosovis AI Studio</p>
+              <p className="mt-5 text-xs font-bold uppercase tracking-[0.2em] text-primary">Filosovis</p>
               <h1 className="mt-2 font-display text-4xl leading-tight text-secondary md:text-5xl">AI Campaign Builder</h1>
               <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-secondary/65 md:text-base">
                 Ceritakan bisnis dan kebutuhan Anda. Dapatkan draft strategi campaign yang bisa ditinjau dan diunduh sebagai PDF.
